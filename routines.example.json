@@ -1,0 +1,12 @@
+{
+  "people": {
+    "parent1": { "name": "Parent", "emoji": "💪", "days": [
+      { "name": "Day A", "ex": [
+        { "id": "squat", "name": "Goblet squat", "emoji": "🏋️", "kind": "reps", "sets": 3, "reps": 10, "load": true, "inc": 5, "rest": 60 },
+        { "id": "plank", "name": "Plank", "emoji": "🧱", "kind": "timed", "sets": 2, "secs": 30, "rest": 30 },
+        { "id": "stretch", "name": "Stretch", "emoji": "🧘", "kind": "done", "sets": 1 }
+      ] }
+    ] },
+    "kid1": { "name": "Kid", "emoji": "⭐", "as": "parent1", "scale": 0.6 }
+  }
+}

@@ -1,5 +1,8 @@
 // Cloudflare Worker: logs workouts to a Google Sheet and serves the leaderboard.
 // Secrets: SA_EMAIL, SA_KEY (service-account private key), SHEET_ID, FAMILY_PIN. Var: ALLOWED_ORIGIN.
+// routines.json (family names, emoji and workouts) is kept out of git and bundled in at deploy time,
+// so names are only ever sent to someone who knows the PIN. See routines.example.json for its shape.
+import routines from './routines.json';
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 const enc = s => b64u(new TextEncoder().encode(s));
 
@@ -22,7 +25,9 @@ export default { async fetch(req, env){
   const out = (o,s=200) => new Response(JSON.stringify(o),{status:s,headers:{...cors,'Content-Type':'application/json'}});
   if (req.method==='OPTIONS') return new Response(null,{headers:cors});
   if (req.headers.get('X-Pin')!==env.FAMILY_PIN) return out({error:'bad pin'},401);
-  const url = new URL(req.url), t = await token(env);
+  const url = new URL(req.url);
+  if (req.method==='GET' && url.pathname==='/routines') return out(routines);
+  const t = await token(env);
 
   if (req.method==='POST' && url.pathname==='/log'){
     const {session:s, sets} = await req.json();
@@ -41,7 +46,8 @@ export default { async fetch(req, env){
     }
     const list = Object.values(P).map(p=>{ p.week = p.weeks[thisWeek]||0;
       const pts = n => n*10 + (n>=3?5:0);   // 10 per workout, +5 bonus for 3+ in a week
-      p.points = pts(p.week); p.alltime = Object.values(p.weeks).reduce((a,n)=>a+pts(n),0); delete p.weeks; return p; });
+      p.points = pts(p.week); p.alltime = Object.values(p.weeks).reduce((a,n)=>a+pts(n),0);
+      p.name = routines.people?.[p.person]?.name || p.person; delete p.weeks; return p; });
     return out({weekOf:thisWeek,people:list.sort((a,b)=>b.points-a.points||b.alltime-a.alltime)});
   }
   return out({error:'not found'},404);
