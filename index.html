@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Horn Family Workouts</title>
+<title>Family Workouts</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#4B2E83">
 <style>
@@ -31,7 +31,7 @@ input{width:100%;font:inherit;font-size:28px;font-weight:800;padding:10px;border
 table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:6px 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
 <script>
-const SYNC_URL="https://workout-log.brandonhorn.workers.dev/log";
+const API="https://workout-log.brandonhorn.workers.dev",SYNC_URL=API+"/log";
 const $=s=>document.getElementById(s),A=$('app');
 const ld=k=>JSON.parse(localStorage.getItem('wk_'+k)||'[]'),sv=(k,v)=>localStorage.setItem('wk_'+k,JSON.stringify(v));
 let R,P,pid,W,i,s,timer;
@@ -40,7 +40,7 @@ const days=id=>{const p=R.people[id],b=p.as?R.people[p.as]:p,k=p.scale||1;
  return b.days.map(d=>({name:d.name,ex:d.ex.map(e=>({...e,reps:e.reps?Math.max(3,Math.round(e.reps*k)):e.reps}))}))};
 function weekCount(id){const t=Date.now()-6048e5;return ld('sessions').filter(x=>x.person===id&&new Date(x.date).getTime()>t).length}
 function home(){clearInterval(timer);
- A.innerHTML=`<h1>Horn Family Workouts</h1><p class="mute">Who's working out?</p><div class="grid">`+
+ A.innerHTML=`<h1>Family Workouts</h1><p class="mute">Who's working out?</p><div class="grid">`+
  Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span>${p.emoji}</span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
 function pick(id){pid=id;const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2>`+
@@ -73,11 +73,22 @@ function done(){const S=ld('sessions'),ss={date:today(),person:pid,workout:W.nam
  A.innerHTML=`<div class="big">🎉</div><h1 style="text-align:center">Workout done!</h1><p class="mute" style="text-align:center">${W.rows.length} sets logged${vol?` · ${vol.toLocaleString()} lb total volume`:''}</p><table>`+
  W.rows.map(x=>`<tr><td>${x.name}</td><td align="right">${x.secs?fmt(x.secs):x.reps+' reps'+(x.load?' × '+x.load+' lb':'')}</td></tr>`).join('')+`</table><button class="pri" onclick="home()">Back to home</button>`}
 async function flush(){let q=ld('outbox');while(q.length){
-  let pin=localStorage.getItem('familyPin')||prompt('Family PIN');if(!pin)return;
+  const pin=getPin();if(!pin)return;
   try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'X-Pin':pin,'Content-Type':'text/plain'},body:JSON.stringify(q[0])});
    if(r.status===401){localStorage.removeItem('familyPin');return}
    if(!r.ok)return;localStorage.setItem('familyPin',pin);q.shift();sv('outbox',q)}catch(e){return}}}
 window.addEventListener('online',flush);
-fetch('routines.json').then(r=>r.json()).then(j=>{R=j;home();flush()});
+const getPin=()=>localStorage.getItem('familyPin')||prompt('Family PIN');
+// Names and routines come from the Worker, behind the family PIN, and are cached for offline use.
+async function loadRoutines(){
+ const c=localStorage.getItem('wk_routines');if(c){R=JSON.parse(c);home()}
+ const pin=getPin();if(!pin){if(!R)A.innerHTML='<h1>Family Workouts</h1><p>Enter the family PIN to start. Reload to try again.</p>';return}
+ try{const r=await fetch(API+'/routines',{headers:{'X-Pin':pin}});
+  if(r.status===429){if(!R)A.innerHTML='<h1>Family Workouts</h1><p>Too many wrong PINs. Wait a minute, then reload.</p>';return}
+  if(r.status===401){localStorage.removeItem('familyPin');localStorage.removeItem('wk_routines');R=null;A.innerHTML='<h1>Family Workouts</h1><p>Wrong PIN. Reload to try again.</p>';return}
+  if(!r.ok)return;localStorage.setItem('familyPin',pin);const t=await r.text();
+  if(t!==c){localStorage.setItem('wk_routines',t);R=JSON.parse(t);if(!pid)home()}
+  flush()}catch(e){}}
+loadRoutines();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html> 
