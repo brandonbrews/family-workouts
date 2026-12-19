@@ -84,6 +84,7 @@ async function loadRoutines(){
  const c=localStorage.getItem('wk_routines');if(c){R=JSON.parse(c);home()}
  const pin=getPin();if(!pin){if(!R)A.innerHTML='<h1>Family Workouts</h1><p>Enter the family PIN to start. Reload to try again.</p>';return}
  try{const r=await fetch(API+'/routines',{headers:{'X-Pin':pin}});
+  if(r.status===429){if(!R)A.innerHTML='<h1>Family Workouts</h1><p>Too many wrong PINs. Wait a minute, then reload.</p>';return}
   if(r.status===401){localStorage.removeItem('familyPin');localStorage.removeItem('wk_routines');R=null;A.innerHTML='<h1>Family Workouts</h1><p>Wrong PIN. Reload to try again.</p>';return}
   if(!r.ok)return;localStorage.setItem('familyPin',pin);const t=await r.text();
   if(t!==c){localStorage.setItem('wk_routines',t);R=JSON.parse(t);if(!pid)home()}

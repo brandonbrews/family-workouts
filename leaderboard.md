@@ -8,6 +8,7 @@ const URL_="https://workout-log.brandonhorn.workers.dev/leaderboard";
 async function load(){
   let pin=localStorage.getItem("familyPin")||prompt("Family PIN");
   const r=await fetch(URL_,{headers:{"X-Pin":pin}});
+  if(r.status===429){document.getElementById("lb").textContent="Too many wrong PINs. Wait a minute, then reload.";return}
   if(r.status===401){localStorage.removeItem("familyPin");document.getElementById("lb").textContent="Wrong PIN. Reload to try again.";return}
   localStorage.setItem("familyPin",pin);
   const d=await r.json(),el=document.getElementById("lb");

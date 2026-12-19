@@ -4,3 +4,11 @@ compatibility_date = "2024-11-01"
 
 [vars]
 ALLOWED_ORIGIN = "https://brandonbrews.github.io"
+
+# Limits wrong-PIN guesses: 5 per minute per IP (needs wrangler 4.36+).
+[[ratelimits]]
+name = "PIN_LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 5
+  period = 60

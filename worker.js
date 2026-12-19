@@ -24,7 +24,11 @@ export default { async fetch(req, env){
   const cors = {'Access-Control-Allow-Origin':env.ALLOWED_ORIGIN||'*','Access-Control-Allow-Headers':'Content-Type,X-Pin','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
   const out = (o,s=200) => new Response(JSON.stringify(o),{status:s,headers:{...cors,'Content-Type':'application/json'}});
   if (req.method==='OPTIONS') return new Response(null,{headers:cors});
-  if (req.headers.get('X-Pin')!==env.FAMILY_PIN) return out({error:'bad pin'},401);
+  if (req.headers.get('X-Pin')!==env.FAMILY_PIN){
+    // Each wrong PIN counts against the caller's IP; too many in a minute gets 429 so the PIN can't be brute-forced quickly.
+    const lim = env.PIN_LIMITER && await env.PIN_LIMITER.limit({key:req.headers.get('CF-Connecting-IP')||'unknown'});
+    return lim && !lim.success ? out({error:'too many tries, wait a minute'},429) : out({error:'bad pin'},401);
+  }
   const url = new URL(req.url);
   if (req.method==='GET' && url.pathname==='/routines') return out(routines);
   const t = await token(env);
