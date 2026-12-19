@@ -80,4 +80,4 @@ async function flush(){let q=ld('outbox');while(q.length){
 window.addEventListener('online',flush);
 fetch('routines.json').then(r=>r.json()).then(j=>{R=j;home();flush()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+</script></body></html> 
