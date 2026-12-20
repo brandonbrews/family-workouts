@@ -7,28 +7,32 @@
 <style>
 :root{--bg:#F6F3EC;--ink:#1D1530;--pu:#4B2E83;--go:#FFD700;--mute:#6F6785;--card:#fff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:560px;margin:0 auto;padding:20px 18px 40px}
-h1{font-size:30px;line-height:1.1;margin:8px 0 4px;font-weight:900}
-h2{font-size:24px;margin:0 0 6px;font-weight:800}
-p{margin:6px 0}.mute{color:var(--mute)}
-button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:14px 18px;font-weight:700}
+/* Everything is sized in rem, and the root size grows with the screen:
+   16px on a phone, about 24px on a Chromebook, about 29px on a 1080p TV. */
+html{font-size:clamp(16px,calc(.6vw + 1.6vh),34px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.06rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:35rem;margin:0 auto;padding:1.25rem 1.1rem 2.5rem}
+main.wide{max-width:min(56rem,96vw)}
+h1{font-size:1.9rem;line-height:1.1;margin:.5rem 0 .25rem;font-weight:900}
+h2{font-size:1.5rem;margin:0 0 .4rem;font-weight:800}
+p{margin:.4rem 0}.mute{color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:.9rem;padding:.9rem 1.1rem;font-weight:700}
 button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
-.pri{background:var(--pu);color:#fff;width:100%;font-size:19px;margin-top:14px}
-.ghost{background:transparent;color:var(--pu);padding:10px 4px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.who{background:var(--card);border:2px solid #E4DEF0;color:var(--ink);text-align:left;padding:16px}
-.who b{display:block;font-size:20px}.who span{font-size:34px}
-.day{display:block;width:100%;text-align:left;background:var(--card);border:2px solid #E4DEF0;margin-top:10px;color:var(--ink)}
+.pri{background:var(--pu);color:#fff;width:100%;font-size:1.2rem;margin-top:.9rem}
+.ghost{background:transparent;color:var(--pu);padding:.6rem .5rem;min-height:2.75rem;font-size:1.1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(10rem,40vw),1fr));gap:.75rem;margin-top:1rem}
+.who{background:var(--card);border:2px solid #E4DEF0;color:var(--ink);text-align:left;padding:1.1rem 1.2rem}
+.who b{display:block;font-size:1.25rem}.who span{font-size:3rem}
+.day{display:block;width:100%;text-align:left;background:var(--card);border:2px solid #E4DEF0;margin-top:.6rem;color:var(--ink);font-size:1.1rem}
 .day.next{border-color:var(--pu);box-shadow:0 0 0 3px var(--go)}
-.big{font-size:96px;text-align:center;margin:10px 0 0}
-.cue{background:var(--card);border-left:6px solid var(--go);padding:12px 14px;border-radius:8px}
-.row{display:flex;gap:12px;margin-top:14px}.row label{flex:1;font-weight:700}
-input{width:100%;font:inherit;font-size:28px;font-weight:800;padding:10px;border:2px solid #CFC7E3;border-radius:12px;text-align:center;background:#fff}
-.dots{display:flex;gap:6px;margin:10px 0}.dots i{height:8px;flex:1;border-radius:4px;background:#DCD5EA}.dots i.on{background:var(--pu)}
-.time{font-size:88px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--pu)}
+.big{font-size:min(5rem,13vh);text-align:center;margin:.6rem 0 0;line-height:1.2}
+.cue{background:var(--card);border-left:6px solid var(--go);padding:.75rem .9rem;border-radius:.5rem}
+.row{display:flex;gap:.75rem;margin-top:.9rem}.row label{flex:1;font-weight:700}
+input{width:100%;font:inherit;font-size:1.75rem;font-weight:800;padding:.6rem;border:2px solid #CFC7E3;border-radius:.75rem;text-align:center;background:#fff}
+.dots{display:flex;gap:.4rem;margin:.6rem 0}.dots i{height:.5rem;flex:1;border-radius:.25rem;background:#DCD5EA}.dots i.on{background:var(--pu)}
+.time{font-size:min(5.5rem,15vh);line-height:1.1;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--pu)}
 .hint{color:var(--pu);font-weight:700}
-table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:6px 0;border-bottom:1px solid #E4DEF0}
+table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
 <script>
 const API="https://workout-log.brandonhorn.workers.dev",SYNC_URL=API+"/log";
@@ -49,10 +53,10 @@ function weekCount(id){const mon=monday(today()),pend=ld('outbox').filter(x=>x.s
 async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();const pin=localStorage.getItem('familyPin');if(!pin)return;
  try{const r=await fetch(API+'/leaderboard',{headers:{'X-Pin':pin}});if(!r.ok)return;const t=await r.text();
   localStorage.setItem('wk_lb',t);LB=JSON.parse(t);if(onHome)home()}catch(e){}}
-function home(){clearInterval(timer);onHome=true;refreshCounts();
+function home(){clearInterval(timer);onHome=true;A.classList.add('wide');refreshCounts();
  A.innerHTML=`<h1>Family Workouts</h1><p class="mute">Who's working out?</p><div class="grid">`+
  Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span><img src="alebrijes/${id}.svg" alt="" style="width:1.6em;height:1.6em;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${p.emoji}'))"></span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
-function pick(id){pid=id;onHome=false;const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
+function pick(id){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')}
 function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];show()}
