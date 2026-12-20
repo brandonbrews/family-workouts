@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>Brandon: mockingbird snake alebrije</title>
+<g stroke="#1b1030" stroke-linejoin="round" stroke-linecap="round">
+<path d="M62 74C60 100 100 106 102 86C103 74 88 74 88 84" fill="none" stroke-width="17"/>
+<path d="M62 74C60 100 100 106 102 86C103 74 88 74 88 84" fill="none" stroke="#3a86ff" stroke-width="12"/>
+<g stroke-width="2.5">
+<ellipse cx="56" cy="62" rx="22" ry="17" fill="#8d99ae"/>
+<ellipse cx="52" cy="68" rx="13" ry="9" fill="#edf2f4"/>
+<path d="M50 56C62 46 80 50 86 62C74 70 58 70 50 56Z" fill="#4a4e69"/>
+<circle cx="40" cy="38" r="15" fill="#8d99ae"/>
+<path d="M27 37L10 41L27 45Z" fill="#ffb703"/>
+<path d="M38 24C40 16 46 14 48 18C44 18 42 22 42 25" fill="#8d99ae"/>
+<circle cx="38" cy="36" r="4" fill="#fff"/>
+</g>
+</g>
+<circle cx="37.5" cy="36" r="2.2" fill="#1b1030"/>
+<path d="M44 36h8" stroke="#1b1030" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M60 56l10-3M64 62l12-3" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+<g fill="#ffb703"><path d="M66 86l3-4 3 4-3 4Z"/><path d="M80 96l3-4 3 4-3 4Z"/><path d="M96 92l3-4 3 4-3 4Z"/></g>
+<g fill="#ff5fa2"><circle cx="72" cy="94" r="1.8"/><circle cx="89" cy="98" r="1.8"/><circle cx="101" cy="80" r="1.8"/><circle cx="63" cy="79" r="1.8"/></g>
+<g fill="#3a86ff"><circle cx="44" cy="64" r="1.6"/><circle cx="52" cy="72" r="1.6"/><circle cx="58" cy="66" r="1.6"/></g>
+<g fill="#ff5fa2"><circle cx="34" cy="28" r="1.8"/><circle cx="46" cy="30" r="1.8"/></g><g fill="#ffb703"><circle cx="30" cy="34" r="1.6"/><circle cx="48" cy="44" r="1.6"/></g>
+</svg>

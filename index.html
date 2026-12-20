@@ -38,11 +38,21 @@ let R,P,pid,W,i,s,timer;
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const days=id=>{const p=R.people[id],b=p.as?R.people[p.as]:p,k=p.scale||1;
  return b.days.map(d=>({name:d.name,ex:d.ex.map(e=>({...e,reps:e.reps?Math.max(3,Math.round(e.reps*k)):e.reps}))}))};
-function weekCount(id){const t=Date.now()-6048e5;return ld('sessions').filter(x=>x.person===id&&new Date(x.date).getTime()>t).length}
-function home(){clearInterval(timer);
+// Monday of the week a YYYY-MM-DD date falls in (weeks start Monday, like the dashboard).
+const monday=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x.toISOString().slice(0,10)};
+// "This week" counts come from the shared log (all phones), plus any workouts on this phone that haven't synced yet.
+// Offline or before the first fetch, fall back to the workouts done on this phone.
+let LB=JSON.parse(localStorage.getItem('wk_lb')||'null'),lbAt=0,onHome=false;
+function weekCount(id){const mon=monday(today()),pend=ld('outbox').filter(x=>x.session.person===id&&x.session.date>=mon).length;
+ if(LB&&LB.weekOf===mon){const p=(LB.people||[]).find(x=>x.person===id);return (p?p.week:0)+pend}
+ return ld('sessions').filter(x=>x.person===id&&x.date>=mon).length}
+async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();const pin=localStorage.getItem('familyPin');if(!pin)return;
+ try{const r=await fetch(API+'/leaderboard',{headers:{'X-Pin':pin}});if(!r.ok)return;const t=await r.text();
+  localStorage.setItem('wk_lb',t);LB=JSON.parse(t);if(onHome)home()}catch(e){}}
+function home(){clearInterval(timer);onHome=true;refreshCounts();
  A.innerHTML=`<h1>Family Workouts</h1><p class="mute">Who's working out?</p><div class="grid">`+
- Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span>${p.emoji}</span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
-function pick(id){pid=id;const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
+ Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span><img src="alebrijes/${id}.svg" alt="" style="width:1.6em;height:1.6em;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${p.emoji}'))"></span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
+function pick(id){pid=id;onHome=false;const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')}
 function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];show()}

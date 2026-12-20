@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>Deborah: dog iguana alebrije</title>
+<g stroke="#1b1030" stroke-linejoin="round" stroke-linecap="round">
+<path d="M34 84C14 84 8 100 22 106C30 109 36 102 30 98" fill="none" stroke-width="12"/>
+<path d="M34 84C14 84 8 100 22 106C30 109 36 102 30 98" fill="none" stroke="#00bbf9" stroke-width="7"/>
+<path d="M40 88L32 100M48 90L52 102M70 90L66 102M76 88L84 100" fill="none" stroke-width="8"/>
+<path d="M40 88L32 100M48 90L52 102M70 90L66 102M76 88L84 100" fill="none" stroke="#00bbf9" stroke-width="4"/>
+<g stroke-width="2.5">
+<path d="M32 74L36 64L40 71L44 61L48 69L52 59L56 68L60 59L64 68L68 61L72 70L76 64L78 72Z" fill="#f15bb5"/>
+<ellipse cx="56" cy="80" rx="26" ry="12" fill="#00bbf9"/>
+<path d="M82 70C82 82 92 82 94 72Z" fill="#ff8c42"/>
+<circle cx="86" cy="54" r="16" fill="#9b5de5"/>
+<ellipse cx="99" cy="61" rx="11" ry="7.5" fill="#c77dff"/>
+<path d="M78 42C68 44 68 64 75 67C80 60 83 50 78 42Z" fill="#f15bb5"/>
+<path d="M98 68Q100 76 104 72" fill="#e63946"/>
+</g>
+</g>
+<circle cx="107" cy="58" r="3.5" fill="#1b1030"/>
+<circle cx="89" cy="49" r="3.5" fill="#1b1030"/><circle cx="90" cy="48" r="1.2" fill="#fff"/>
+<path d="M38 80l4-4 4 4 4-4 4 4 4-4 4 4 4-4 4 4 4-4" fill="none" stroke="#9b5de5" stroke-width="2.5" stroke-linejoin="round"/>
+<g fill="#ffd166"><circle cx="44" cy="86" r="1.8"/><circle cx="56" cy="87" r="1.8"/><circle cx="68" cy="86" r="1.8"/><circle cx="82" cy="40" r="1.8"/><circle cx="92" cy="42" r="1.8"/><circle cx="22" cy="104" r="1.6"/></g>
+</svg>

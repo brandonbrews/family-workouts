@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>Elara: monkey deer alebrije</title>
+<g stroke="#1b1030" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M76 96C102 98 108 70 94 62C84 57 78 70 88 74" fill="none" stroke-width="10"/>
+<path d="M76 96C102 98 108 70 94 62C84 57 78 70 88 74" fill="none" stroke="#2ec4b6" stroke-width="5"/>
+<g fill="none" stroke-width="8"><path d="M48 36L40 16M43 24L30 20M40 16L37 7M72 36L80 16M77 24L90 20M80 16L83 7"/></g>
+<g fill="none" stroke="#f4a261" stroke-width="4"><path d="M48 36L40 16M43 24L30 20M40 16L37 7M72 36L80 16M77 24L90 20M80 16L83 7"/></g>
+<ellipse cx="60" cy="90" rx="22" ry="19" fill="#ff5fa2"/>
+<ellipse cx="60" cy="94" rx="12" ry="12" fill="#ffd166"/>
+<path d="M42 106l4 6 4-6M70 106l4 6 4-6" fill="#ff5fa2"/>
+<circle cx="34" cy="52" r="10" fill="#2ec4b6"/><circle cx="86" cy="52" r="10" fill="#2ec4b6"/>
+<circle cx="34" cy="52" r="4.5" fill="#ffd166"/><circle cx="86" cy="52" r="4.5" fill="#ffd166"/>
+<circle cx="60" cy="54" r="23" fill="#ff5fa2"/>
+<path d="M60 48C52 40 40 46 44 58C46 68 52 72 60 72C68 72 74 68 76 58C80 46 68 40 60 48Z" fill="#ffe0b2"/>
+<circle cx="53" cy="55" r="3.5" fill="#1b1030"/><circle cx="67" cy="55" r="3.5" fill="#1b1030"/>
+<path d="M54 66Q60 71 66 66" fill="none"/>
+</g>
+<g fill="#fff"><circle cx="54" cy="54" r="1.2"/><circle cx="68" cy="54" r="1.2"/></g>
+<g fill="#ffd166"><circle cx="45" cy="38" r="2"/><circle cx="60" cy="34" r="2"/><circle cx="75" cy="38" r="2"/><circle cx="45" cy="84" r="2"/><circle cx="75" cy="84" r="2"/></g>
+<g fill="#2ec4b6"><circle cx="52" cy="35" r="1.5"/><circle cx="68" cy="35" r="1.5"/><circle cx="44" cy="94" r="1.8"/><circle cx="76" cy="94" r="1.8"/></g>
+<path d="M54 84l3 4 3-4 3 4 3-4" fill="none" stroke="#2ec4b6" stroke-width="2"/>
+</svg>

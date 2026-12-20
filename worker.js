@@ -43,11 +43,16 @@ export default { async fetch(req, env){
   }
 
   if (req.method==='GET' && url.pathname==='/leaderboard'){
-    const r = await (await api(env,t,'values/Sessions!A2:D')).json();
-    const rows = r.values||[], thisWeek = monday(new Date().toISOString().slice(0,10)), P = {};
+    // Read the whole tab: the app's first workout landed in row 1 (there is no header row), so A2 would skip it.
+    const r = await (await api(env,t,'values/Sessions!A:D')).json();
+    // "This week" follows the family's clock (Pacific), not UTC, so Sunday evening still counts as this week.
+    const local = new Date().toLocaleDateString('en-CA',{timeZone:env.TZ||'America/Los_Angeles'});
+    const rows = (r.values||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x[0]||'')), thisWeek = monday(local), P = {};
     for (const [date,person] of rows){
-      const p = P[person] ||= {person,total:0,week:0,weeks:{}};
+      const p = P[person] ||= {person,total:0,week:0,weeks:{},months:{},days:[]};
       p.total++; const w = monday(date); p.weeks[w] = (p.weeks[w]||0)+1;
+      const m = String(date).slice(0,7); p.months[m] = (p.months[m]||0)+1;   // workouts per month, e.g. "2026-12": 4
+      if (w===thisWeek) p.days.push(date);                                    // dates worked out this week (for Elara's sticker chart)
     }
     const list = Object.values(P).map(p=>{ p.week = p.weeks[thisWeek]||0;
       const pts = n => n*10 + (n>=3?5:0);   // 10 per workout, +5 bonus for 3+ in a week

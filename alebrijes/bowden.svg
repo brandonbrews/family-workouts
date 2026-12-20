@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>Bowden: chameleon deer alebrije</title>
+<g stroke="#1b1030" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M32 82C12 84 8 62 22 58C32 55 36 68 26 70" fill="none" stroke-width="12"/>
+<path d="M32 82C12 84 8 62 22 58C32 55 36 68 26 70" fill="none" stroke="#3ddc84" stroke-width="7"/>
+<path d="M42 86L38 104M74 86L78 104" fill="none" stroke-width="9"/>
+<path d="M42 86L38 104M74 86L78 104" fill="none" stroke="#2bb673" stroke-width="5"/>
+<path d="M33 104h10M73 104h10" fill="none" stroke="#ff8c42" stroke-width="4"/>
+<g fill="none" stroke-width="8"><path d="M88 48L82 28M85 38L74 33M82 28L85 18M96 48L102 28M100 38L110 34M102 28L99 18"/></g>
+<g fill="none" stroke="#ff8c42" stroke-width="4"><path d="M88 48L82 28M85 38L74 33M82 28L85 18M96 48L102 28M100 38L110 34M102 28L99 18"/></g>
+<path d="M28 80C30 60 58 50 82 58C94 63 94 84 80 88L38 88C32 88 28 85 28 80Z" fill="#3ddc84"/>
+<path d="M78 60C82 44 102 42 108 58C110 68 102 74 90 74C84 74 78 70 78 60Z" fill="#2bb673"/>
+<circle cx="94" cy="60" r="8" fill="#ff8c42"/><circle cx="95" cy="60" r="3.5" fill="#1b1030"/>
+<path d="M100 70Q106 70 108 66" fill="none"/>
+</g>
+<path d="M36 76l5-6 5 6 5-6 5 6 5-6 5 6 5-6 5 6" fill="none" stroke="#ff8c42" stroke-width="3" stroke-linejoin="round"/>
+<path d="M42 64l4 3 4-3M58 59l4 3 4-3" fill="none" stroke="#3a86ff" stroke-width="2.5" stroke-linecap="round"/>
+<g fill="#ffd166"><circle cx="40" cy="83" r="2"/><circle cx="52" cy="83" r="2"/><circle cx="64" cy="83" r="2"/><circle cx="76" cy="81" r="2"/><circle cx="86" cy="50" r="1.8"/><circle cx="102" cy="51" r="1.8"/></g>
+<circle cx="96" cy="59" r="1.2" fill="#fff"/>
+</svg>
