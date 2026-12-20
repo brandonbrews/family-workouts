@@ -1,6 +1,6 @@
 // Service worker: lets the app open and run offline.
 // Bump VERSION whenever you change any file below so phones pick up the new copy.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'family-workouts-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
   'alebrijes/brandon.svg', 'alebrijes/deb.svg', 'alebrijes/asa.svg', 'alebrijes/bowden.svg', 'alebrijes/elara.svg'];
