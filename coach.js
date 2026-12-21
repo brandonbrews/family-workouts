@@ -11,7 +11,7 @@ const PER_LEVEL = 4;
 function workoutsDone(id){
   const pend = ld('outbox').filter(x => x.session.person === id).length;
   const p = LB && (LB.people || []).find(x => x.person === id);
-  const shared = p ? (p.alltime || 0) + pend : 0;
+  const shared = p ? (p.total || 0) + pend : 0;
   return Math.max(shared, ld('sessions').filter(x => x.person === id).length);
 }
 const levelOf = id => Math.floor(workoutsDone(id) / PER_LEVEL);
