@@ -104,9 +104,9 @@ let ED;
 // Which boxes a row needs: reps (with or without weight), a time, or nothing for "Did it!" moves.
 function kindOf(r){
   if (r.ex.startsWith('other_')) return 'min';
-  if (r.secs) return 'secs';
-  if (r.reps || r.load) return 'reps';
-  const e = planned(r.ex); return e && e.kind === 'timed' ? 'secs' : e && e.kind === 'reps' ? 'reps' : 'done';
+  const e = planned(r.ex);
+  if (e) return e.kind === 'timed' ? 'secs' : e.kind === 'reps' ? 'reps' : 'done';
+  return r.secs ? 'secs' : r.reps || r.load ? 'reps' : 'done';   // a move that's no longer in anyone's plan
 }
 function planned(ex){
   for (const p of Object.values(R.people)) {
@@ -160,7 +160,7 @@ function editSave(){
     for (const x of g.sets) if (!x.gone) {
       if (![x.row.reps, x.row.load, x.row.secs].every(v => v >= 0 && isFinite(v))) return bad(`Check the numbers for ${g.name}.`);
       if (x.kind === 'min' && !x.row.secs) return bad('Type how many minutes it took.');
-      rows.push({...x.row, set: ++n});
+      rows.push({...x.row, set: ++n, secs: x.kind === 'secs' || x.kind === 'min' ? x.row.secs : 0});   // a runaway timer once saved times on rep moves
     }
   }
   if (ED.ss.other) { if (!(ED.miles >= 0)) return bad('Check the miles.'); rows[0].name = ED.what + (ED.miles ? `, ${ED.miles} mi` : ''); }

@@ -95,12 +95,14 @@ function tone(f,at,len,vol){const o=AC.createOscillator(),g=AC.createGain(),t=AC
 // win: bright rising chime when an exercise timer finishes. rest: one soft ding when rest is over.
 function ding(kind){navigator.vibrate&&navigator.vibrate(kind==='win'?[150,80,300]:300);if(!AC)return;try{if(AC.state!=='running')AC.resume();
  if(kind==='win'){tone(784,0,0.5,0.35);tone(988,0.12,0.5,0.35);tone(1319,0.24,1.1,0.4)}else tone(880,0,0.8,0.3)}catch(e){}}
-function runTimer(n,cb){unlock();$('go').style.display='none';let t=n;timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){clearInterval(timer);ding('win');cb()}},1000)}
-function logSet(secs){unlock();const e=W.ex[i];const r=$('r'),w=$('w');
+// Only one timer may ever run: a leftover one would keep firing and log sets nobody did.
+// So each timer stops the one before it, and logging a set stops whatever is still counting.
+function runTimer(n,cb){clearInterval(timer);unlock();$('go').style.display='none';let t=n;timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){clearInterval(timer);ding('win');cb()}},1000)}
+function logSet(secs){clearInterval(timer);unlock();const e=W.ex[i];const r=$('r'),w=$('w');
  const row={date:today(),person:pid,workout:W.name,ex:e.id,name:e.name,set:s,reps:r?+r.value:0,load:w?+w.value||0:0,secs:secs||0,goal:e.kind==='reps'?e.reps:e.kind==='timed'?e.secs:0,sid:W.sid};
  if(!W.saved){const L=ld('log');L.push(row);sv('log',L)}W.rows.push(row);W.pos.push([i,s]);
  if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;const nx=W.ex[i];nx?rest(e.rest||0):show()}}
-function rest(n){if(!n)return show();let t=n;
+function rest(n){clearInterval(timer);if(!n)return show();let t=n;
  A.innerHTML=`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center">Next: ${W.ex[i].name}, set ${s}</p><button class="pri" onclick="show()">Skip rest</button><div style="text-align:center">${backButton()}</div>`;
  timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){ding('rest');show()}},1000)}
 function done(){camStop();

@@ -128,7 +128,7 @@ function finishSet(n){
   const r = $('r'); if (r && n) r.value = n;
   ding('win'); say(n ? 'Great set!' : 'Set done.');
   const at = W.ex[i], set = s;
-  setTimeout(() => { finishing = 0; if (W.ex[i] === at && s === set) logSet(); }, 1200);
+  setTimeout(() => { finishing = 0; if (!onHome && W.ex[i] === at && s === set) logSet(); }, 1200);
 }
 function tick(){ try { if (!AC) return; tone(1200, 0, 0.08, 0.25); } catch(e) {} }
 
