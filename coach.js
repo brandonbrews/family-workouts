@@ -84,7 +84,6 @@ function stageHTML(e){
 function coachButtons(e){
   const d = Demos.demoFor(e); if (!d) return '';
   return `<div class="tools"><button class="ghost" onclick="learn(W.ex[i],1)">❓ How to</button>
-    <button class="ghost voicebtn" onclick="voiceToggle()">${voiceLabel()}</button>
     <button class="ghost" onclick="camToggle()">${CAM.on ? '📷 Camera on' : '📷 Camera'}</button></div>`;
 }
 // Called by show() after it draws an exercise screen.
@@ -142,6 +141,9 @@ function voiceToggle(){ localStorage.setItem('wk_voice', voiceOn() ? '0' : '1');
   document.querySelectorAll('.voicebtn').forEach(b => b.textContent = voiceLabel());
   if (voiceOn()) say('Voice on.', 'speak'); }
 const voiceLabel = () => voiceOn() ? '🔊 Voice on' : '🔇 Voice off';
+// The Voice button sits in the top-right corner of every screen.
+(function(){ const b = document.createElement('button'); b.className = 'voicebtn'; b.type = 'button';
+  b.textContent = voiceLabel(); b.onclick = voiceToggle; document.body.appendChild(b); })();
 // mode: 'speak' only speaks, 'show' only shows on screen, nothing does both.
 function say(text, mode){
   const quiet = mode === 'show';
