@@ -1,9 +1,9 @@
 // Service worker: lets the app open and run offline.
 // Bump VERSION whenever you change any file below so phones pick up the new copy.
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = 'family-workouts-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg',
-  'demos.js', 'coach.js', 'coach.css',
+  'demos.js', 'coach.js', 'edit.js', 'coach.css',
   'alebrijes/brandon.svg', 'alebrijes/deb.svg', 'alebrijes/asa.svg', 'alebrijes/bowden.svg', 'alebrijes/elara.svg'];
 // routines.json is not here: the page gets it from the Worker behind the PIN and keeps it in localStorage.
 

@@ -32,12 +32,6 @@ input{width:100%;font:inherit;font-size:1.75rem;font-weight:800;padding:.6rem;bo
 .dots{display:flex;gap:.4rem;margin:.6rem 0}.dots i{height:.5rem;flex:1;border-radius:.25rem;background:#DCD5EA}.dots i.on{background:var(--pu)}
 .time{font-size:min(5.5rem,15vh);line-height:1.1;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--pu)}
 .hint{color:var(--pu);font-weight:700}
-select{width:100%;font:inherit;font-size:1.05rem;padding:.6rem;border:2px solid #CFC7E3;border-radius:.75rem;background:#fff;color:var(--ink)}
-.music{display:flex;align-items:center;gap:.6rem;background:var(--card);border:2px solid #E4DEF0;border-radius:.9rem;padding:.35rem .4rem .35rem .9rem;margin:.4rem 0}
-.music span{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.music button{background:var(--pu);color:#fff;padding:.5rem .9rem}
-.top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
-.prow{display:grid;grid-template-columns:7rem 1fr auto;gap:.6rem;align-items:center;margin-top:.6rem}.prow b{font-size:1.1rem}
-.sec{background:#E4DEF0;color:var(--pu)}
 .day.other{border-style:dashed;border-color:var(--pu);color:var(--pu)}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.6rem 0}
 .acts button{background:var(--card);border:2px solid #E4DEF0;color:var(--ink);padding:.55rem .3rem}
@@ -45,9 +39,15 @@ select{width:100%;font:inherit;font-size:1.05rem;padding:.6rem;border:2px solid 
 [hidden]{display:none!important}.row label{min-width:0}.row small{font-weight:400}#od,#on{font-size:1.2rem;min-height:3.4rem}
 /* Wide screens: activities on the left, details on the right, so the TV doesn't need to scroll */
 @media(min-width:60rem) and (orientation:landscape){.oform{display:grid;grid-template-columns:1.2fr 1fr;gap:1.4rem;align-items:start}.oform .acts button{padding:1rem .3rem}}
+select{width:100%;font:inherit;font-size:1.05rem;padding:.6rem;border:2px solid #CFC7E3;border-radius:.75rem;background:#fff;color:var(--ink)}
+.music{display:flex;align-items:center;gap:.6rem;background:var(--card);border:2px solid #E4DEF0;border-radius:.9rem;padding:.35rem .4rem .35rem .9rem;margin:.4rem 0}
+.music span{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.music button{background:var(--pu);color:#fff;padding:.5rem .9rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.prow{display:grid;grid-template-columns:7rem 1fr auto;gap:.6rem;align-items:center;margin-top:.6rem}.prow b{font-size:1.1rem}
+.sec{background:#E4DEF0;color:var(--pu)}
 table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
-<script src="demos.js"></script><script src="coach.js"></script>
+<script src="demos.js"></script><script src="coach.js"></script><script src="edit.js"></script>
 <script>
 const API="https://workout-log.brandonhorn.workers.dev",SYNC_URL=API+"/log";
 const $=s=>document.getElementById(s),A=$('app');
@@ -61,7 +61,7 @@ const monday=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-((
 // "This week" counts come from the shared log (all phones), plus any workouts on this phone that haven't synced yet.
 // Offline or before the first fetch, fall back to the workouts done on this phone.
 let LB=JSON.parse(localStorage.getItem('wk_lb')||'null'),lbAt=0,onHome=false;
-function weekCount(id){const mon=monday(today()),pend=ld('outbox').filter(x=>x.session.person===id&&x.session.date>=mon).length;
+function weekCount(id){const mon=monday(today()),pend=pendingCount(id,mon);
  if(LB&&LB.weekOf===mon){const p=(LB.people||[]).find(x=>x.person===id);return (p?p.week:0)+pend}
  return ld('sessions').filter(x=>x.person===id&&x.date>=mon).length}
 async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();const pin=localStorage.getItem('familyPin');if(!pin)return;
@@ -73,21 +73,22 @@ function home(){clearInterval(timer);camStop();stopMusic();onHome=true;A.classLi
 function pick(id){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=ld('sessions').filter(x=>x.person===id&&!x.other).length%D.length;
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2><span class="lvl">${levelLine(id)}</span>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')+
- `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`}
-function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};startMusic();show()}
+ `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`+
+ `<button class="day" onclick="past()">✏️ Past workouts<br><small class="mute">Fix or delete one you already did</small></button>`}
+function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};startMusic();show()}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
  const hit=last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
 function show(){clearInterval(timer);const e=W.ex[i];
- if(!e)return done();
+ if(!e)return done();const was=W.redo[i+':'+s];
  if(s===1&&!W.learned[i]&&needsLearn(e)){W.learned[i]=1;return learn(e)}
  const dots=Array.from({length:e.sets},(_,k)=>`<i class="${k<s?'on':''}"></i>`).join('');
-const head=`<button class="ghost" onclick="if(confirm('End this workout?'))home()">‹ Quit</button>${musicBar()}<p class="mute">${W.name} · ${e.warm?'warm-up':'exercise '+(i+1)+' of '+W.ex.length}</p><h2 style="text-align:center">${e.name}</h2>${stageHTML(e)}<div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue||''}</div>${coachButtons(e)}`;
+ const head=`<div class="bar"><button class="ghost" onclick="quit()">‹ Quit</button>${backButton()}</div>${musicBar()}<p class="mute">${W.name} · ${e.warm?'warm-up':'exercise '+(i+1)+' of '+W.ex.length}</p><h2 style="text-align:center">${e.name}</h2>${stageHTML(e)}<div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue||''}</div>${coachButtons(e)}`;
  const d=Demos.demoFor(e),pace=d&&!d.hold_only&&!CAM.on?`<button class="sec2" id="pace" onclick="startPace()">▶ Count with me</button>`:'';
  if(e.kind==='reps'){const g=e.load?suggest(e):null;
   A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:'')+
-  `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" value="${g?g.load:''}"></label>`:''}</div>${pace}<button class="pri" onclick="logSet()">Log set</button>`}
- else if(e.kind==='timed'){A.innerHTML=head+`<div class="time" id="t">${fmt(e.secs)}</div><button class="pri" id="go" onclick="runTimer(${e.secs},()=>logSet(${e.secs}))">Start</button><button class="ghost" onclick="logSet(0)">Skip timer, mark done</button>`}
+  `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${was?was.reps:e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" value="${was?was.load||'':g?g.load:''}"></label>`:''}</div>${pace}<button class="pri" onclick="logSet()">Log set</button>`}
+ else if(e.kind==='timed'){A.innerHTML=head+`<div class="time" id="t">${fmt(e.secs)}</div><button class="pri" id="go" onclick="runTimer(${e.secs},()=>logSet(${e.secs}))">Start</button><button class="ghost" onclick="logSet(0)">Skip timer, mark done</button>`+(was&&was.secs?`<button class="ghost" onclick="logSet(${was.secs})">Keep my ${fmt(was.secs)} from before</button>`:'')}
  else A.innerHTML=head+`<button class="pri" onclick="logSet()">Did it!</button>`;
  coachShow(e)}
 const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -104,17 +105,19 @@ function ding(kind){navigator.vibrate&&navigator.vibrate(kind==='win'?[150,80,30
 // So each timer stops the one before it, and logging a set stops whatever is still counting.
 function runTimer(n,cb){clearInterval(timer);unlock();$('go').style.display='none';let t=n;timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){clearInterval(timer);ding('win');cb()}},1000)}
 function logSet(secs){clearInterval(timer);unlock();const e=W.ex[i];const r=$('r'),w=$('w');
- const row={date:today(),person:pid,workout:W.name,ex:e.id,name:e.name,set:s,reps:r?+r.value:0,load:w?+w.value||0:0,secs:secs||0,goal:e.kind==='reps'?e.reps:e.kind==='timed'?e.secs:0};
- const L=ld('log');L.push(row);sv('log',L);W.rows.push(row);
+ const row={date:today(),person:pid,workout:W.name,ex:e.id,name:e.name,set:s,reps:r?+r.value:0,load:w?+w.value||0:0,secs:secs||0,goal:e.kind==='reps'?e.reps:e.kind==='timed'?e.secs:0,sid:W.sid};
+ if(!W.saved){const L=ld('log');L.push(row);sv('log',L)}W.rows.push(row);W.pos.push([i,s]);
  if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;const nx=W.ex[i];nx?rest(e.rest||0):show()}}
 function rest(n){clearInterval(timer);if(!n)return show();let t=n;
- A.innerHTML=musicBar()+`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center">Next: ${W.ex[i].name}, set ${s}</p><button class="pri" onclick="show()">Skip rest</button>`;
+ A.innerHTML=musicBar()+`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center">Next: ${W.ex[i].name}, set ${s}</p><button class="pri" onclick="show()">Skip rest</button><div style="text-align:center">${backButton()}</div>`;
  timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){ding('rest');show()}},1000)}
-function done(){camStop();stopMusic();const S=ld('sessions'),ss={date:today(),person:pid,workout:W.name,sets:W.rows.length};S.push(ss);sv('sessions',S);
- const q=ld('outbox');q.push({session:ss,sets:W.rows});sv('outbox',q);flush();
+function done(){camStop();stopMusic();
+ if(W.saved)saveEdit(W.sid,W.date,W.rows);   // finished again after stepping back: update the saved workout, don't add another
+ else{W.saved=1;W.date=today();const S=ld('sessions'),ss={date:W.date,person:pid,workout:W.name,sets:W.rows.length,sid:W.sid};S.push(ss);sv('sessions',S);
+  const q=ld('outbox');q.push({qid:newId(),session:ss,sets:W.rows});sv('outbox',q);flush()}
  const vol=W.rows.reduce((a,x)=>a+x.reps*x.load,0);
  A.innerHTML=`<div class="big">🎉</div><h1 style="text-align:center">Workout done!</h1><p class="mute" style="text-align:center">${W.rows.length} sets logged${vol?` · ${vol.toLocaleString()} lb total volume`:''}</p><table>`+
- W.rows.map(x=>`<tr><td>${x.name}</td><td align="right">${x.secs?fmt(x.secs):x.reps+' reps'+(x.load?' × '+x.load+' lb':'')}</td></tr>`).join('')+`</table><button class="pri" onclick="home()">Back to home</button>`}
+ W.rows.map(x=>`<tr><td>${x.name}</td><td align="right">${x.secs?fmt(x.secs):x.reps+' reps'+(x.load?' × '+x.load+' lb':'')}</td></tr>`).join('')+`</table><button class="pri" onclick="home()">Back to home</button><button class="sec2" onclick="editWorkout(W.sid)">✏️ Something’s off? Edit it</button><div style="text-align:center">${backButton()}</div>`}
 // ---- Music: plays each person's Sonos Favorite on the family speaker during a workout.
 // The Worker passes play/pause to the music helper on the home Pi (sonos-bridge/bridge.py).
 let SN=JSON.parse(localStorage.getItem('wk_sonos')||'null'),MU=null;   // MU: this workout's music {name,on,msg}
@@ -150,11 +153,20 @@ async function saveMusic(ch){const d=await sonos('/sonos/settings',ch);if(d){SN=
 async function musicCmd(c){const n=$('mnote');if(n)n.textContent='…';const r=await sonos('/sonos/cmd',c);if($('mnote'))$('mnote').textContent=r?(r.ok?'✓ '+r.message:r.message):'Couldn’t reach the workout server.';return r}
 function tryMusic(id){musicCmd({op:'play',person:id})}
 async function refreshMusic(){const r=await musicCmd({op:'refresh'});if(r&&r.ok){const d=await sonosInfo();paintMusic(d||SN,'✓ List updated.')}}
-async function flush(){let q=ld('outbox');while(q.length){
-  const pin=getPin();if(!pin)return;
-  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'X-Pin':pin,'Content-Type':'text/plain'},body:JSON.stringify(q[0])});
-   if(r.status===401){localStorage.removeItem('familyPin');return}
-   if(!r.ok)return;localStorage.setItem('familyPin',pin);q.shift();sv('outbox',q)}catch(e){return}}}
+// Sends finished workouts and edits to the Worker, oldest first, one at a time. The outbox is re-read after every
+// request because more can be added while one is on its way.
+let flushing=null,sendingId=null;
+function flush(){return flushing||(flushing=flushAll().finally(()=>{flushing=null;sendingId=null}))}
+async function flushAll(){let holdEdits=false,sent=false;
+ for(;;){const x=ld('outbox').find(x=>!(x.edit&&holdEdits));if(!x)break;
+  const pin=getPin();if(!pin)break;sendingId=x.qid;
+  try{const r=await fetch(x.edit?API+'/edit':SYNC_URL,{method:'POST',headers:{'X-Pin':pin,'Content-Type':'text/plain'},body:JSON.stringify(x.edit?{old:x.old,new:{session:x.session,sets:x.sets}}:{session:x.session,sets:x.sets})});
+   if(r.status===401){localStorage.removeItem('familyPin');break}
+   if(x.edit&&r.status===404){holdEdits=true;continue}   // the Worker doesn't know /edit yet: keep edits for later, still send workouts
+   if(x.edit&&r.status===409){const S=ld('sessions'),m=S.find(y=>y.sid===x.session.sid);if(m){m.unmatched=1;sv('sessions',S)}}   // the Sheet was changed by hand
+   else if(!r.ok)break;
+   localStorage.setItem('familyPin',pin);sv('outbox',ld('outbox').filter(y=>y.qid!==x.qid));sent=true}catch(e){break}}
+ if(sent){lbAt=0;if(onHome)refreshCounts()}}
 window.addEventListener('online',flush);
 // ---- Other workouts: a run, a swim, a soccer game... anything not in the person's plan.
 // Saved like any finished workout (one session, one row), so it counts for the week and the leaderboard.
@@ -173,13 +185,13 @@ function saveOther(){const bad=m=>{$('oe').textContent=m};if(!act)return bad('Ta
  const name=act[1]==='Other'?$('on').value.trim():act[1],min=+$('om').value,mi=act[2]?+$('ox').value||0:0,date=$('od').value;
  if(!name)return bad('Type what you did.');if(!(min>0&&min<=1440))return bad('Type how many minutes it took.');
  if(mi<0)return bad('Miles can’t be less than zero.');if(!date||date>today())return bad('Pick today or a day before it.');
- const what=name+(mi?`, ${mi} mi`:''),ss={date,person:pid,workout:name,sets:1,other:1},
-  row={date,person:pid,workout:name,ex:'other_'+act[1].toLowerCase().replace(/ /g,'_'),name:what,set:1,reps:0,load:0,secs:Math.round(min*60)};
+ const what=name+(mi?`, ${mi} mi`:''),ss={date,person:pid,workout:name,sets:1,other:1,sid:newId()},
+  row={date,person:pid,workout:name,ex:'other_'+act[1].toLowerCase().replace(/ /g,'_'),name:what,set:1,reps:0,load:0,secs:Math.round(min*60),sid:ss.sid};
  const S=ld('sessions');S.push(ss);sv('sessions',S);const L=ld('log');L.push(row);sv('log',L);
- const q=ld('outbox');q.push({session:ss,sets:[row]});sv('outbox',q);
+ const q=ld('outbox');q.push({qid:newId(),session:ss,sets:[row]});sv('outbox',q);
  A.classList.remove('wide');A.innerHTML=`<div class="big">${act[0]}</div><h1 style="text-align:center">Nice work!</h1><p class="mute" style="text-align:center" id="ow"></p><button class="pri" onclick="home()">Back to home</button>`;
  $('ow').textContent=`${what} · ${min} min`;
- flush().then(()=>{lbAt=0;if(onHome)refreshCounts()})}
+ flush()}
 const getPin=()=>localStorage.getItem('familyPin')||prompt('Family PIN');
 // Names and routines come from the Worker, behind the family PIN, and are cached for offline use.
 async function loadRoutines(){
@@ -191,6 +203,6 @@ async function loadRoutines(){
   if(!r.ok)return;localStorage.setItem('familyPin',pin);const t=await r.text();
   if(t!==c){localStorage.setItem('wk_routines',t);R=JSON.parse(t);if(!pid)home()}
   flush()}catch(e){}}
-loadRoutines();
+addIds();loadRoutines();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html> 

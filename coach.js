@@ -9,7 +9,7 @@
 // If you came up short on a move last time (on this device), that move stays a level lower until you hit it.
 const PER_LEVEL = 4;
 function workoutsDone(id){
-  const pend = ld('outbox').filter(x => x.session.person === id).length;
+  const pend = pendingCount(id);
   const p = LB && (LB.people || []).find(x => x.person === id);
   const shared = p ? (p.total || 0) + pend : 0;
   return Math.max(shared, ld('sessions').filter(x => x.person === id).length);
@@ -62,7 +62,7 @@ function markSeen(e){
 // The "watch first" screen shown before the first set of a move (the first 3 times you do it).
 function learn(e, again){
   clearInterval(timer); const d = Demos.demoFor(e), k = Demos.keyOf(d);
-  A.innerHTML = `<button class="ghost" onclick="if(confirm('End this workout?')){camStop();home()}">‹ Quit</button>${typeof musicBar==='function'?musicBar():''}
+  A.innerHTML = `<div class="bar"><button class="ghost" onclick="quit()">‹ Quit</button>${again ? '' : backButton()}</div>${typeof musicBar==='function'?musicBar():''}
    <p class="mute">Watch first · ${e.name}</p>
    <div class="exgrid"><div><div class="fig learnfig"><canvas class="demo" data-demo="${k}"></canvas><div class="say"></div></div></div><div>
    <ol class="steps">${d.steps.map(x => `<li>${x}</li>`).join('')}</ol>
