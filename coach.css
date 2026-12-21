@@ -26,3 +26,4 @@
 .twocol .cam{min-height:min(40vh,18rem)}
 .twocol .learnfig canvas.demo{height:min(62vh,28rem)}
 .twocol .coachmsg.on{margin-top:0}
+.voicebtn{position:fixed;top:.5rem;right:.6rem;z-index:5;background:var(--card);color:var(--pu);border:2px solid #E4DEF0;padding:.45rem .8rem;font-size:1rem;border-radius:2rem}
