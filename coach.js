@@ -83,8 +83,9 @@ function stageHTML(e){
 }
 function coachButtons(e){
   const d = Demos.demoFor(e); if (!d) return '';
-  return `<div class="tools"><button class="ghost" onclick="learn(W.ex[i],1)">❓ How to do it</button>
-    <button class="ghost" onclick="camToggle()">${CAM.on ? '📷 Camera coach: on' : '📷 Camera coach'}</button></div>`;
+  return `<div class="tools"><button class="ghost" onclick="learn(W.ex[i],1)">❓ How to</button>
+    <button class="ghost voicebtn" onclick="voiceToggle()">${voiceLabel()}</button>
+    <button class="ghost" onclick="camToggle()">${CAM.on ? '📷 Camera on' : '📷 Camera'}</button></div>`;
 }
 // Called by show() after it draws an exercise screen.
 function coachShow(e){
@@ -134,13 +135,20 @@ function tick(){ try { if (!AC) return; tone(1200, 0, 0.08, 0.25); } catch(e) {}
 
 // ---------- Talking: short spoken cues, so the coach can be heard from across the room ----------
 let lastSay = {t: 0, text: ''};
+// The voice is off until someone taps the 🔇 Voice button (remembered on each device). Chimes and ticks still play.
+const voiceOn = () => localStorage.getItem('wk_voice') === '1';
+function voiceToggle(){ localStorage.setItem('wk_voice', voiceOn() ? '0' : '1');
+  if (!voiceOn() && 'speechSynthesis' in window) speechSynthesis.cancel();
+  document.querySelectorAll('.voicebtn').forEach(b => b.textContent = voiceLabel());
+  if (voiceOn()) say('Voice on.', 'speak'); }
+const voiceLabel = () => voiceOn() ? '🔊 Voice on' : '🔇 Voice off';
 // mode: 'speak' only speaks, 'show' only shows on screen, nothing does both.
 function say(text, mode){
   const quiet = mode === 'show';
   const m = $('cmsg'); if (m && mode !== 'speak') { m.textContent = text; m.classList.add('on'); clearTimeout(say.h); say.h = setTimeout(() => m.classList.remove('on'), 3500); }
   const now = Date.now(); if (text === lastSay.text && now - lastSay.t < 5000) return;
   lastSay = {t: now, text};
-  if (quiet || !('speechSynthesis' in window) || localStorage.getItem('wk_voice') === '0') return;
+  if (quiet || !voiceOn() || !('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
