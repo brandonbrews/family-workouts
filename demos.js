@@ -140,11 +140,23 @@ const D = {
    steps:['Lie on the bench, feet flat on the floor.','Lower the weights slowly to your chest.','Press them back up.'],
    oops:'Don’t bounce the weights or lift your bottom off the bench.'},
 };
+D.crab = {kf:[{hip:[52,78],torso:-150,tilt:45,lN:{t:[74,92]},lF:{t:[72,92]},aN:{t:[22,92]},aF:{t:[24,92]}},
+               {hip:[54,77],torso:-149,tilt:45,lN:{t:[82,86]},lF:{t:[72,92]},aN:{t:[22,92]},aF:{t:[30,87]}},
+               {hip:[56,78],torso:-150,tilt:45,lN:{t:[82,92]},lF:{t:[72,92]},aN:{t:[22,92]},aF:{t:[30,92]}},
+               {hip:[58,77],torso:-149,tilt:45,lN:{t:[82,92]},lF:{t:[80,86]},aN:{t:[30,87]},aF:{t:[30,92]}}],
+  t:[0.45,0.45,0.45,0.45], say:['','','',''], view:'side',
+  steps:['Sit down, hands on the floor behind you, fingers pointing toward your feet.','Lift your bottom up off the floor.','Walk with your hands and feet, keeping your bottom up like a table.'],
+  oops:'Don’t let your bottom drag on the floor.'};
+D.bicycle = {kf:[{hip:[55,90],torso:-165,tilt:-20,lN:{a:[-60,20]},lF:{a:[-8,-8]},aN:{t:[18,76]},aF:{t:[20,76]}},
+                 {hip:[55,90],torso:-158,tilt:-20,lN:{a:[-8,-8]},lF:{a:[-60,20]},aN:{t:[18,74]},aF:{t:[20,74]}}],
+  t:[0.9,0.9], say:['Twist…','Other side…'], hold:[0.2,0.2], view:'side',
+  steps:['Lie on your back, hands lightly behind your head.','Bring one knee in while the other leg stretches out.','Switch legs slowly, like pedaling a bike. Twist your shoulder toward the bent knee.'],
+  oops:'Don’t pull on your head. Keep your lower back pressed to the floor.'};
 D.splitsquat = {...D.lunge, kf:[o(STAND,{lN:{t:[66,92]},lF:{t:[32,90]}}), o(STAND,{hip:[50,72],lN:{t:[66,92]},lF:{t:[32,90]}})],
   t:[2,1.2], say:['Down slowly…','Push up!'], hold:[0.3,0.3]};
 
 // Which demo fits an exercise: its "demo" field if set, else words in its id and name.
-const RULES = [[/wall.?sit/,'wallsit'],[/squat.?jump|jump.?squat/,'squatjump'],[/split|bulgarian/,'splitsquat'],[/squat/,'squat'],
+const RULES = [[/crab/,'crab'],[/bicycle|bike/,'bicycle'],[/wall.?sit/,'wallsit'],[/squat.?jump|jump.?squat/,'squatjump'],[/split|bulgarian/,'splitsquat'],[/squat/,'squat'],
   [/push.?up/,'pushup'],[/side.?plank/,'sideplank'],[/plank/,'plank'],[/lunge/,'lunge'],[/superman/,'superman'],[/bear/,'bear'],
   [/mountain|climber/,'climber'],[/hollow/,'hollow'],[/jack|star.?jump/,'jacks'],[/high.?knee|skip|march/,'highknees'],[/bridge|hip.?thrust/,'bridge'],
   [/hang/,'hang'],[/deadlift|rdl|hinge|swing|good.?morning/,'hinge'],[/row/,'row'],[/bench|incline|chest.?press/,'bench'],[/press|ohp/,'ohp']];
