@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Family Workouts</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="coach.css">
 <meta name="theme-color" content="#4B2E83">
 <style>
 :root{--bg:#F6F3EC;--ink:#1D1530;--pu:#4B2E83;--go:#FFD700;--mute:#6F6785;--card:#fff}
@@ -40,6 +40,7 @@ select{width:100%;font:inherit;font-size:1.05rem;padding:.6rem;border:2px solid 
 .sec{background:#E4DEF0;color:var(--pu)}
 table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
+<script src="demos.js"></script><script src="coach.js"></script>
 <script>
 const API="https://workout-log.brandonhorn.workers.dev",SYNC_URL=API+"/log";
 const $=s=>document.getElementById(s),A=$('app');
@@ -47,7 +48,7 @@ const ld=k=>JSON.parse(localStorage.getItem('wk_'+k)||'[]'),sv=(k,v)=>localStora
 let R,P,pid,W,i,s,timer;
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const days=id=>{const p=R.people[id],b=p.as?R.people[p.as]:p,k=p.scale||1;
- return b.days.map(d=>({name:d.name,ex:d.ex.map(e=>({...e,reps:e.reps?Math.max(3,Math.round(e.reps*k)):e.reps}))}))};
+ return adapt(id,b.days.map(d=>({name:d.name,ex:d.ex.map(e=>({...e,reps:e.reps?Math.max(3,Math.round(e.reps*k)):e.reps}))})))};
 // Monday of the week a YYYY-MM-DD date falls in (weeks start Monday, like the dashboard).
 const monday=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x.toISOString().slice(0,10)};
 // "This week" counts come from the shared log (all phones), plus any workouts on this phone that haven't synced yet.
@@ -59,25 +60,28 @@ function weekCount(id){const mon=monday(today()),pend=ld('outbox').filter(x=>x.s
 async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();const pin=localStorage.getItem('familyPin');if(!pin)return;
  try{const r=await fetch(API+'/leaderboard',{headers:{'X-Pin':pin}});if(!r.ok)return;const t=await r.text();
   localStorage.setItem('wk_lb',t);LB=JSON.parse(t);if(onHome)home()}catch(e){}}
-function home(){clearInterval(timer);onHome=true;A.classList.add('wide');refreshCounts();sonosInfo();
+function home(){clearInterval(timer);camStop();stopMusic();onHome=true;A.classList.add('wide');refreshCounts();sonosInfo();
  A.innerHTML=`<div class="top"><h1>Family Workouts</h1><button class="ghost" onclick="music()">🎵 Music</button></div><p class="mute">Who's working out?</p><div class="grid">`+
  Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span><img src="alebrijes/${id}.svg" alt="" style="width:1.6em;height:1.6em;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${p.emoji}'))"></span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
 function pick(id){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
- A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2>`+
+ A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2><span class="lvl">${levelLine(id)}</span>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')}
-function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];startMusic();show()}
+function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};startMusic();show()}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
  const hit=last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
 function show(){clearInterval(timer);const e=W.ex[i];
  if(!e)return done();
+ if(s===1&&!W.learned[i]&&needsLearn(e)){W.learned[i]=1;return learn(e)}
  const dots=Array.from({length:e.sets},(_,k)=>`<i class="${k<s?'on':''}"></i>`).join('');
- const head=`<button class="ghost" onclick="if(confirm('End this workout?')){stopMusic();home()}">‹ Quit</button>${musicBar()}<p class="mute">${W.name} · exercise ${i+1} of ${W.ex.length}</p><div class="big">${e.emoji}</div><h2 style="text-align:center">${e.name}</h2><div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue}</div>`;
+const head=`<button class="ghost" onclick="if(confirm('End this workout?'))home()">‹ Quit</button>${musicBar()}<p class="mute">${W.name} · ${e.warm?'warm-up':'exercise '+(i+1)+' of '+W.ex.length}</p><h2 style="text-align:center">${e.name}</h2>${stageHTML(e)}<div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue||''}</div>${coachButtons(e)}`;
+ const d=Demos.demoFor(e),pace=d&&!d.hold_only&&!CAM.on?`<button class="sec2" id="pace" onclick="startPace()">▶ Count with me</button>`:'';
  if(e.kind==='reps'){const g=e.load?suggest(e):null;
   A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:'')+
-  `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" value="${g?g.load:''}"></label>`:''}</div><button class="pri" onclick="logSet()">Log set</button>`}
+  `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" value="${g?g.load:''}"></label>`:''}</div>${pace}<button class="pri" onclick="logSet()">Log set</button>`}
  else if(e.kind==='timed'){A.innerHTML=head+`<div class="time" id="t">${fmt(e.secs)}</div><button class="pri" id="go" onclick="runTimer(${e.secs},()=>logSet(${e.secs}))">Start</button><button class="ghost" onclick="logSet(0)">Skip timer, mark done</button>`}
- else A.innerHTML=head+`<button class="pri" onclick="logSet()">Did it!</button>`}
+ else A.innerHTML=head+`<button class="pri" onclick="logSet()">Did it!</button>`;
+ coachShow(e)}
 const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 // Sounds are made in code (no audio files). Phones only allow sound after a tap,
 // so unlock() runs on the Start and Log set taps, and the dings play later from the timer.
@@ -90,13 +94,13 @@ function ding(kind){navigator.vibrate&&navigator.vibrate(kind==='win'?[150,80,30
  if(kind==='win'){tone(784,0,0.5,0.35);tone(988,0.12,0.5,0.35);tone(1319,0.24,1.1,0.4)}else tone(880,0,0.8,0.3)}catch(e){}}
 function runTimer(n,cb){unlock();$('go').style.display='none';let t=n;timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){clearInterval(timer);ding('win');cb()}},1000)}
 function logSet(secs){unlock();const e=W.ex[i];const r=$('r'),w=$('w');
- const row={date:today(),person:pid,workout:W.name,ex:e.id,name:e.name,set:s,reps:r?+r.value:0,load:w?+w.value||0:0,secs:secs||0};
+ const row={date:today(),person:pid,workout:W.name,ex:e.id,name:e.name,set:s,reps:r?+r.value:0,load:w?+w.value||0:0,secs:secs||0,goal:e.kind==='reps'?e.reps:e.kind==='timed'?e.secs:0};
  const L=ld('log');L.push(row);sv('log',L);W.rows.push(row);
  if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;const nx=W.ex[i];nx?rest(e.rest||0):show()}}
 function rest(n){if(!n)return show();let t=n;
  A.innerHTML=musicBar()+`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center">Next: ${W.ex[i].name}, set ${s}</p><button class="pri" onclick="show()">Skip rest</button>`;
  timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){ding('rest');show()}},1000)}
-function done(){stopMusic();const S=ld('sessions'),ss={date:today(),person:pid,workout:W.name,sets:W.rows.length};S.push(ss);sv('sessions',S);
+function done(){camStop();stopMusic();const S=ld('sessions'),ss={date:today(),person:pid,workout:W.name,sets:W.rows.length};S.push(ss);sv('sessions',S);
  const q=ld('outbox');q.push({session:ss,sets:W.rows});sv('outbox',q);flush();
  const vol=W.rows.reduce((a,x)=>a+x.reps*x.load,0);
  A.innerHTML=`<div class="big">🎉</div><h1 style="text-align:center">Workout done!</h1><p class="mute" style="text-align:center">${W.rows.length} sets logged${vol?` · ${vol.toLocaleString()} lb total volume`:''}</p><table>`+

@@ -1,12 +1,75 @@
 {
   "people": {
-    "parent1": { "name": "Parent", "emoji": "💪", "days": [
-      { "name": "Day A", "ex": [
-        { "id": "squat", "name": "Goblet squat", "emoji": "🏋️", "kind": "reps", "sets": 3, "reps": 10, "load": true, "inc": 5, "rest": 60 },
-        { "id": "plank", "name": "Plank", "emoji": "🧱", "kind": "timed", "sets": 2, "secs": 30, "rest": 30 },
-        { "id": "stretch", "name": "Stretch", "emoji": "🧘", "kind": "done", "sets": 1 }
-      ] }
-    ] },
-    "kid1": { "name": "Kid", "emoji": "⭐", "as": "parent1", "scale": 0.6 }
+    "parent1": {
+      "name": "Parent",
+      "emoji": "💪",
+      "days": [
+        {
+          "name": "Day A",
+          "ex": [
+            {
+              "id": "squat",
+              "name": "Goblet squat",
+              "emoji": "🏋️",
+              "kind": "reps",
+              "sets": 3,
+              "reps": 10,
+              "load": true,
+              "inc": 5,
+              "rest": 60
+            },
+            {
+              "id": "plank",
+              "name": "Plank",
+              "emoji": "🧱",
+              "kind": "timed",
+              "sets": 2,
+              "secs": 30,
+              "rest": 30
+            },
+            {
+              "id": "stretch",
+              "name": "Stretch",
+              "emoji": "🧘",
+              "kind": "done",
+              "sets": 1
+            }
+          ]
+        }
+      ]
+    },
+    "kid1": {
+      "name": "Kid",
+      "emoji": "⭐",
+      "as": "parent1",
+      "scale": 0.6,
+      "more": {
+        "warmup": [
+          {
+            "id": "warm_jacks",
+            "name": "Warm-up: jumping jacks",
+            "emoji": "⭐",
+            "demo": "jacks",
+            "kind": "timed",
+            "sets": 1,
+            "secs": 30,
+            "rest": 10
+          }
+        ],
+        "add": [
+          [
+            {
+              "id": "glute_bridge",
+              "name": "Glute bridges",
+              "emoji": "🌉",
+              "kind": "reps",
+              "sets": 3,
+              "reps": 10,
+              "rest": 45
+            }
+          ]
+        ]
+      }
+    }
   }
 }
