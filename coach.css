@@ -1,0 +1,28 @@
+/* Form demos and the camera coach (coach.js, demos.js). Sizes are in rem like the rest of the app. */
+.stage{display:grid;grid-template-columns:1fr;gap:.6rem;margin:.4rem 0}
+.stage.withcam{grid-template-columns:1fr 1.3fr}
+.fig,.cam{position:relative;background:var(--card);border:2px solid #E4DEF0;border-radius:.9rem;overflow:hidden}
+.fig canvas.demo{display:block;width:100%;height:min(30vh,13rem)}
+.learnfig canvas.demo{height:min(40vh,18rem)}
+.fig .say{position:absolute;left:.6rem;top:.4rem;font-weight:800;color:var(--pu);font-size:1.1rem}
+.count{position:absolute;right:.6rem;top:.3rem;font-weight:900;font-size:1.9rem;color:var(--pu);font-variant-numeric:tabular-nums}
+.cam{background:#1D1530;min-height:min(30vh,13rem)}
+.cam video,.cam canvas.bones{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .count{color:var(--go);text-shadow:0 2px 6px #000;font-size:2.6rem}
+.camnote{position:absolute;inset:auto .5rem .5rem .5rem;background:rgba(0,0,0,.7);color:#fff;padding:.4rem .6rem;border-radius:.5rem;font-size:.95rem}
+.coachmsg{min-height:0;max-height:0;overflow:hidden;transition:max-height .2s;background:var(--go);color:var(--ink);font-weight:800;font-size:1.25rem;border-radius:.6rem;text-align:center}
+.coachmsg.on{max-height:6rem;padding:.5rem .7rem;margin:.4rem 0}
+.tools{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.tools .ghost{font-size:1rem;padding:.4rem .3rem;min-height:2.5rem}
+.steps{font-size:1.15rem;padding-left:1.4rem;margin:.6rem 0}.steps li{margin:.3rem 0}
+.oops{background:#FFF4E5;border-left:6px solid #FF8A3D;padding:.6rem .8rem;border-radius:.5rem;font-weight:600}
+.lvl{display:inline-block;background:#E4DEF0;color:var(--pu);font-weight:800;border-radius:2rem;padding:.2rem .8rem;margin:.2rem 0 .4rem;font-size:.95rem}
+.sec2{background:#E4DEF0;color:var(--pu);width:100%;margin-top:.6rem;font-size:1.05rem}
+/* Wide screens: figure and camera on the left, controls on the right */
+.twocol .exgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:1.4rem;align-items:start}
+.twocol .fig canvas.demo{height:min(52vh,24rem)}
+.twocol .stage.withcam{grid-template-columns:1fr}
+.twocol .stage.withcam .fig canvas.demo{height:min(22vh,10rem)}
+.twocol .cam{min-height:min(40vh,18rem)}
+.twocol .learnfig canvas.demo{height:min(62vh,28rem)}
+.twocol .coachmsg.on{margin-top:0}
