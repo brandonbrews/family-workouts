@@ -17,7 +17,7 @@ async function token(env){
     body:'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion='+head+'.'+claim+'.'+b64u(sig)});
   return (await r.json()).access_token;
 }
-const api = (env,t,path,opt={}) => fetch(`https://sheets.googleapis.com/v4/spreadsheets/${env.SHEET_ID}/${path}`,{...opt,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}});
+const api = (env,t,path,opt={}) => fetch(`https://sheets.googleapis.com/v4/spreadsheets/${env.SHEET_ID}${/^[:?]/.test(path)?'':'/'}${path}`,{...opt,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}});
 const monday = d => { const x = new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7)); return x.toISOString().slice(0,10); };
 
 export default { async fetch(req, env){
@@ -40,6 +40,39 @@ export default { async fetch(req, env){
     await put('Sets', sets.map(x=>[x.date,x.person,x.workout,x.ex,x.name,x.set,x.reps,x.load,x.secs]));
     await put('Sessions', [[s.date,s.person,s.workout,s.sets]]);
     return out({ok:true});
+  }
+
+  // Fix or delete a workout that's already in the Sheet. The app sends the rows as they were and as they should be
+  // (no new rows means delete). Nothing changes unless the old rows are found exactly as sent.
+  if (req.method==='POST' && url.pathname==='/edit'){
+    const {old, new:now} = await req.json();
+    const setRow = x => [x.date,x.person,x.workout,x.ex,x.name,x.set,x.reps,x.load,x.secs], sesRow = s => [s.date,s.person,s.workout,s.sets];
+    if (!old?.sets?.length || !old.session || !now?.session || !Array.isArray(now.sets)) return out({error:'bad edit'},400);
+    const got = await api(env,t,'values:batchGet?ranges=Sets!A:I&ranges=Sessions!A:D&valueRenderOption=UNFORMATTED_VALUE');
+    const meta = await api(env,t,'?fields=sheets.properties(sheetId,title)');
+    if (!got.ok || !meta.ok) return out({error:'could not read the sheet'},502);
+    const [sets, sessions] = (await got.json()).valueRanges.map(v=>v.values||[]);
+    const ids = Object.fromEntries((await meta.json()).sheets.map(x=>[x.properties.title,x.properties.sheetId]));
+    // Where a block of rows sits in a tab, newest match first; -1 if it isn't there.
+    const same = (a=[],b) => b.every((v,k)=>String(a[k]??'')===String(v??''));
+    const find = (tab,rows) => { for (let k=tab.length-rows.length;k>=0;k--) if (rows.every((r,j)=>same(tab[k+j],r))) return k; return -1; };
+    const was = [old.sets.map(setRow), [sesRow(old.session)]], will = [now.sets.map(setRow), now.sets.length?[sesRow(now.session)]:[]];
+    const at = [find(sets,was[0]), find(sessions,was[1])];
+    if (at.includes(-1)){
+      // A retry after the first answer got lost: the new rows are already there (or, for a delete, the old ones are gone from both tabs).
+      const done = now.sets.length ? find(sets,will[0])>=0 && find(sessions,will[1])>=0 : at.every(k=>k<0);
+      return done ? out({ok:true}) : out({error:'workout not found in the sheet'},409);
+    }
+    const cell = v => ({userEnteredValue: typeof v==='number' ? {numberValue:v} : {stringValue:String(v??'')}});
+    const requests = ['Sets','Sessions'].flatMap((name,k)=>{
+      const sheetId = ids[name], from = at[k], n = will[k].length, rows = (a,b) => ({sheetId,dimension:'ROWS',startIndex:a,endIndex:b});
+      return [...(n ? [{insertDimension:{range:rows(from,from+n)}},
+        {updateCells:{start:{sheetId,rowIndex:from,columnIndex:0},fields:'userEnteredValue',rows:will[k].map(r=>({values:r.map(cell)}))}}] : []),
+        {deleteDimension:{range:rows(from+n,from+n+was[k].length)}}];
+    });
+    // One batch, so both tabs change together or not at all.
+    const r = await api(env,t,':batchUpdate',{method:'POST',body:JSON.stringify({requests})});
+    return r.ok ? out({ok:true}) : out({error:'could not change the sheet'},502);
   }
 
   if (req.method==='GET' && url.pathname==='/leaderboard'){
