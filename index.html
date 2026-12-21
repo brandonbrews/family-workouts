@@ -32,6 +32,13 @@ input{width:100%;font:inherit;font-size:1.75rem;font-weight:800;padding:.6rem;bo
 .dots{display:flex;gap:.4rem;margin:.6rem 0}.dots i{height:.5rem;flex:1;border-radius:.25rem;background:#DCD5EA}.dots i.on{background:var(--pu)}
 .time{font-size:min(5.5rem,15vh);line-height:1.1;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--pu)}
 .hint{color:var(--pu);font-weight:700}
+.day.other{border-style:dashed;border-color:var(--pu);color:var(--pu)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.6rem 0}
+.acts button{background:var(--card);border:2px solid #E4DEF0;color:var(--ink);padding:.55rem .3rem}
+.acts button.on{border-color:var(--pu);box-shadow:0 0 0 3px var(--go)}
+[hidden]{display:none!important}.row label{min-width:0}.row small{font-weight:400}#od,#on{font-size:1.2rem;min-height:3.4rem}
+/* Wide screens: activities on the left, details on the right, so the TV doesn't need to scroll */
+@media(min-width:60rem) and (orientation:landscape){.oform{display:grid;grid-template-columns:1.2fr 1fr;gap:1.4rem;align-items:start}.oform .acts button{padding:1rem .3rem}}
 table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
 <script src="demos.js"></script><script src="coach.js"></script>
@@ -57,9 +64,10 @@ async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();con
 function home(){clearInterval(timer);camStop();onHome=true;A.classList.add('wide');refreshCounts();
  A.innerHTML=`<h1>Family Workouts</h1><p class="mute">Who's working out?</p><div class="grid">`+
  Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span><img src="alebrijes/${id}.svg" alt="" style="width:1.6em;height:1.6em;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${p.emoji}'))"></span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
-function pick(id){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
+function pick(id){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=ld('sessions').filter(x=>x.person===id&&!x.other).length%D.length;
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2><span class="lvl">${levelLine(id)}</span>`+
- D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')}
+ D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')+
+ `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`}
 function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};show()}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
@@ -105,6 +113,30 @@ async function flush(){let q=ld('outbox');while(q.length){
    if(r.status===401){localStorage.removeItem('familyPin');return}
    if(!r.ok)return;localStorage.setItem('familyPin',pin);q.shift();sv('outbox',q)}catch(e){return}}}
 window.addEventListener('online',flush);
+// ---- Other workouts: a run, a swim, a soccer game... anything not in the person's plan.
+// Saved like any finished workout (one session, one row), so it counts for the week and the leaderboard.
+// `other` keeps it from moving the person's "up next" plan day along.
+const ACTS=[['🏃','Run',1],['🚶','Walk',1],['🚴','Bike ride',1],['🏊','Swim'],['🥾','Hike',1],['⚽','Sports'],['🏋️','Gym'],['🧘','Yoga'],['✏️','Other']];   // third item: ask for miles
+let act;
+function other(){act=null;A.classList.add('wide');
+ A.innerHTML=`<button class="ghost" onclick="pick(pid)">‹ Back</button><h2>What did you do, ${R.people[pid].name}?</h2><div class="oform"><div class="acts">`+
+ ACTS.map((a,k)=>`<button aria-pressed="false" onclick="pickAct(${k})">${a[0]}<br>${a[1]}</button>`).join('')+`</div><div>`+
+ `<div class="row" id="onr" hidden><label>What was it?<input id="on" type="text" maxlength="40" placeholder="Like dance class"></label></div>`+
+ `<div class="row"><label>Minutes<input id="om" type="number" inputmode="numeric" min="1"></label><label id="omi" hidden>Miles <small class="mute">(optional)</small><input id="ox" type="number" inputmode="decimal" min="0" step="0.1"></label></div>`+
+ `<div class="row"><label>Day<input id="od" type="date" value="${today()}" max="${today()}"></label></div><p class="hint" id="oe" role="alert"></p><button class="pri" onclick="saveOther()">Save workout</button></div></div>`}
+function pickAct(k){act=ACTS[k];document.querySelectorAll('.acts button').forEach((b,j)=>{b.classList.toggle('on',j===k);b.setAttribute('aria-pressed',j===k)});
+ $('omi').hidden=!act[2];$('onr').hidden=act[1]!=='Other';$('oe').textContent='';if(act[1]==='Other')$('on').focus()}
+function saveOther(){const bad=m=>{$('oe').textContent=m};if(!act)return bad('Tap what you did first.');
+ const name=act[1]==='Other'?$('on').value.trim():act[1],min=+$('om').value,mi=act[2]?+$('ox').value||0:0,date=$('od').value;
+ if(!name)return bad('Type what you did.');if(!(min>0&&min<=1440))return bad('Type how many minutes it took.');
+ if(mi<0)return bad('Miles can’t be less than zero.');if(!date||date>today())return bad('Pick today or a day before it.');
+ const what=name+(mi?`, ${mi} mi`:''),ss={date,person:pid,workout:name,sets:1,other:1},
+  row={date,person:pid,workout:name,ex:'other_'+act[1].toLowerCase().replace(/ /g,'_'),name:what,set:1,reps:0,load:0,secs:Math.round(min*60)};
+ const S=ld('sessions');S.push(ss);sv('sessions',S);const L=ld('log');L.push(row);sv('log',L);
+ const q=ld('outbox');q.push({session:ss,sets:[row]});sv('outbox',q);
+ A.classList.remove('wide');A.innerHTML=`<div class="big">${act[0]}</div><h1 style="text-align:center">Nice work!</h1><p class="mute" style="text-align:center" id="ow"></p><button class="pri" onclick="home()">Back to home</button>`;
+ $('ow').textContent=`${what} · ${min} min`;
+ flush().then(()=>{lbAt=0;if(onHome)refreshCounts()})}
 const getPin=()=>localStorage.getItem('familyPin')||prompt('Family PIN');
 // Names and routines come from the Worker, behind the family PIN, and are cached for offline use.
 async function loadRoutines(){
