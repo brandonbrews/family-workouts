@@ -1,8 +1,11 @@
 // Cloudflare Worker: logs workouts to a Google Sheet and serves the leaderboard.
+// Music: the Sonos bridge on the home Pi (sonos-bridge/bridge.py) keeps a WebSocket open to /sonos/bridge,
+// held by the SonosHub Durable Object below. The app asks the hub to play/pause; the hub passes it to the Pi.
 // Secrets: SA_EMAIL, SA_KEY (service-account private key), SHEET_ID, workout-pin (the family PIN; FAMILY_PIN also works). Var: ALLOWED_ORIGIN.
 // routines.json (family names, emoji and workouts) is kept out of git and bundled in at deploy time,
 // so names are only ever sent to someone who knows the PIN. See routines.example.json for its shape.
 import routines from './routines.json';
+import { DurableObject } from 'cloudflare:workers';
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 const enc = s => b64u(new TextEncoder().encode(s));
 
@@ -32,6 +35,15 @@ export default { async fetch(req, env){
   }
   const url = new URL(req.url);
   if (req.method==='GET' && url.pathname==='/routines') return out(routines);
+  if (url.pathname.startsWith('/sonos')){
+    if (!env.SONOS) return out({error:'music is not set up on the Worker yet'},501);
+    const hub = env.SONOS.get(env.SONOS.idFromName('home'));
+    if (url.pathname==='/sonos/bridge') return hub.fetch(req);   // the Pi connecting (WebSocket)
+    if (req.method==='GET' && url.pathname==='/sonos') return out(await hub.info());
+    if (req.method==='POST' && url.pathname==='/sonos/settings') return out(await hub.saveSettings(await req.json()));
+    if (req.method==='POST' && url.pathname==='/sonos/cmd') return out(await hub.command(await req.json()));
+    return out({error:'not found'},404);
+  }
   const t = await token(env);
 
   if (req.method==='POST' && url.pathname==='/log'){
@@ -62,3 +74,55 @@ export default { async fetch(req, env){
   }
   return out({error:'not found'},404);
 }};
+
+// One hub for the house. The Pi's WebSocket uses the hibernation API, so an idle connection costs nothing;
+// its "ping" messages are answered with "pong" without waking the hub.
+export class SonosHub extends DurableObject {
+  constructor(ctx, env){
+    super(ctx, env); this.waiting = new Map();
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'));
+  }
+  async fetch(req){
+    if (req.headers.get('Upgrade')!=='websocket') return new Response('expected a WebSocket', {status:426});
+    for (const old of this.ctx.getWebSockets('bridge')) try { old.close(1000,'replaced by a newer connection'); } catch(e){}
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, ['bridge']);
+    return new Response(null, {status:101, webSocket:client});
+  }
+  async webSocketMessage(ws, text){
+    let m; try { m = JSON.parse(text); } catch(e){ return; }
+    if (m.op==='status') await this.ctx.storage.put('status', {rooms:m.rooms||[], favorites:m.favorites||[], at:Date.now()});
+    if (m.op==='result'){ const w = this.waiting.get(m.id); if (w){ this.waiting.delete(m.id); w(m); } }
+  }
+  async webSocketClose(ws, code){ try { ws.close(code, 'bye'); } catch(e){} }
+  async settings(){ return (await this.ctx.storage.get('settings')) || {room:'', people:{}}; }
+  async info(){
+    const status = (await this.ctx.storage.get('status')) || {rooms:[], favorites:[]};
+    return {online:this.ctx.getWebSockets('bridge').length>0, ...status, settings:await this.settings()};
+  }
+  // settings: {room: "Garage", people: {brandon: {favorite: "Brandon's Mix"}, ...}}. Partial updates merge in.
+  async saveSettings(body){
+    const s = await this.settings();
+    if (typeof body.room==='string') s.room = body.room.slice(0,100);
+    for (const [id,p] of Object.entries(body.people||{})) s.people[id.slice(0,40)] = {favorite:String(p?.favorite||'').slice(0,200)};
+    await this.ctx.storage.put('settings', s);
+    return this.info();
+  }
+  // {op:"play", person:"asa"} plays that person's favorite; {op:"pause"} / {op:"resume"} act on the family speaker.
+  // {op:"play", favorite:"..."} plays a favorite directly (the "Try it" button). Waits up to 8 s for the Pi's answer.
+  async command(body){
+    const s = await this.settings(), op = body.op;
+    if (!['play','pause','resume','refresh'].includes(op)) return {ok:false, message:'unknown command'};
+    const ws = this.ctx.getWebSockets('bridge')[0];
+    if (!ws) return {ok:false, message:'The music helper on the Pi is not connected'};
+    const room = body.room || s.room;
+    if (!room && op!=='refresh') return {ok:false, message:'Pick a speaker in Music settings first'};
+    const favorite = body.favorite || s.people[body.person]?.favorite;
+    if (op==='play' && !favorite) return {ok:false, message:'No music picked for this person'};
+    const id = crypto.randomUUID();
+    const answer = new Promise(res => { this.waiting.set(id, res); setTimeout(() => { if (this.waiting.delete(id)) res({ok:false, message:'The Pi did not answer in time'}); }, 8000); });
+    try { ws.send(JSON.stringify({id, op, room, favorite})); } catch(e){ this.waiting.delete(id); return {ok:false, message:'Could not reach the Pi'}; }
+    const r = await answer;
+    return {ok:!!r.ok, message:r.message||'', favorite, room};
+  }
+}

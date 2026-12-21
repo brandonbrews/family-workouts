@@ -12,3 +12,12 @@ namespace_id = "1001"
   [ratelimits.simple]
   limit = 5
   period = 60
+
+# Music: one SonosHub holds the WebSocket from the Sonos bridge on the home Pi.
+[[durable_objects.bindings]]
+name = "SONOS"
+class_name = "SonosHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SonosHub"]

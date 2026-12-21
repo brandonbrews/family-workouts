@@ -32,6 +32,12 @@ input{width:100%;font:inherit;font-size:1.75rem;font-weight:800;padding:.6rem;bo
 .dots{display:flex;gap:.4rem;margin:.6rem 0}.dots i{height:.5rem;flex:1;border-radius:.25rem;background:#DCD5EA}.dots i.on{background:var(--pu)}
 .time{font-size:min(5.5rem,15vh);line-height:1.1;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--pu)}
 .hint{color:var(--pu);font-weight:700}
+select{width:100%;font:inherit;font-size:1.05rem;padding:.6rem;border:2px solid #CFC7E3;border-radius:.75rem;background:#fff;color:var(--ink)}
+.music{display:flex;align-items:center;gap:.6rem;background:var(--card);border:2px solid #E4DEF0;border-radius:.9rem;padding:.35rem .4rem .35rem .9rem;margin:.4rem 0}
+.music span{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.music button{background:var(--pu);color:#fff;padding:.5rem .9rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.prow{display:grid;grid-template-columns:7rem 1fr auto;gap:.6rem;align-items:center;margin-top:.6rem}.prow b{font-size:1.1rem}
+.sec{background:#E4DEF0;color:var(--pu)}
 table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
 <script>
@@ -53,20 +59,20 @@ function weekCount(id){const mon=monday(today()),pend=ld('outbox').filter(x=>x.s
 async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();const pin=localStorage.getItem('familyPin');if(!pin)return;
  try{const r=await fetch(API+'/leaderboard',{headers:{'X-Pin':pin}});if(!r.ok)return;const t=await r.text();
   localStorage.setItem('wk_lb',t);LB=JSON.parse(t);if(onHome)home()}catch(e){}}
-function home(){clearInterval(timer);onHome=true;A.classList.add('wide');refreshCounts();
- A.innerHTML=`<h1>Family Workouts</h1><p class="mute">Who's working out?</p><div class="grid">`+
+function home(){clearInterval(timer);onHome=true;A.classList.add('wide');refreshCounts();sonosInfo();
+ A.innerHTML=`<div class="top"><h1>Family Workouts</h1><button class="ghost" onclick="music()">🎵 Music</button></div><p class="mute">Who's working out?</p><div class="grid">`+
  Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span><img src="alebrijes/${id}.svg" alt="" style="width:1.6em;height:1.6em;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${p.emoji}'))"></span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
 function pick(id){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=ld('sessions').filter(x=>x.person===id).length%D.length;
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')}
-function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];show()}
+function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];startMusic();show()}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
  const hit=last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
 function show(){clearInterval(timer);const e=W.ex[i];
  if(!e)return done();
  const dots=Array.from({length:e.sets},(_,k)=>`<i class="${k<s?'on':''}"></i>`).join('');
- const head=`<button class="ghost" onclick="if(confirm('End this workout?'))home()">‹ Quit</button><p class="mute">${W.name} · exercise ${i+1} of ${W.ex.length}</p><div class="big">${e.emoji}</div><h2 style="text-align:center">${e.name}</h2><div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue}</div>`;
+ const head=`<button class="ghost" onclick="if(confirm('End this workout?')){stopMusic();home()}">‹ Quit</button>${musicBar()}<p class="mute">${W.name} · exercise ${i+1} of ${W.ex.length}</p><div class="big">${e.emoji}</div><h2 style="text-align:center">${e.name}</h2><div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue}</div>`;
  if(e.kind==='reps'){const g=e.load?suggest(e):null;
   A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:'')+
   `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" value="${g?g.load:''}"></label>`:''}</div><button class="pri" onclick="logSet()">Log set</button>`}
@@ -88,13 +94,48 @@ function logSet(secs){unlock();const e=W.ex[i];const r=$('r'),w=$('w');
  const L=ld('log');L.push(row);sv('log',L);W.rows.push(row);
  if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;const nx=W.ex[i];nx?rest(e.rest||0):show()}}
 function rest(n){if(!n)return show();let t=n;
- A.innerHTML=`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center">Next: ${W.ex[i].name}, set ${s}</p><button class="pri" onclick="show()">Skip rest</button>`;
+ A.innerHTML=musicBar()+`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center">Next: ${W.ex[i].name}, set ${s}</p><button class="pri" onclick="show()">Skip rest</button>`;
  timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){ding('rest');show()}},1000)}
-function done(){const S=ld('sessions'),ss={date:today(),person:pid,workout:W.name,sets:W.rows.length};S.push(ss);sv('sessions',S);
+function done(){stopMusic();const S=ld('sessions'),ss={date:today(),person:pid,workout:W.name,sets:W.rows.length};S.push(ss);sv('sessions',S);
  const q=ld('outbox');q.push({session:ss,sets:W.rows});sv('outbox',q);flush();
  const vol=W.rows.reduce((a,x)=>a+x.reps*x.load,0);
  A.innerHTML=`<div class="big">🎉</div><h1 style="text-align:center">Workout done!</h1><p class="mute" style="text-align:center">${W.rows.length} sets logged${vol?` · ${vol.toLocaleString()} lb total volume`:''}</p><table>`+
  W.rows.map(x=>`<tr><td>${x.name}</td><td align="right">${x.secs?fmt(x.secs):x.reps+' reps'+(x.load?' × '+x.load+' lb':'')}</td></tr>`).join('')+`</table><button class="pri" onclick="home()">Back to home</button>`}
+// ---- Music: plays each person's Sonos Favorite on the family speaker during a workout.
+// The Worker passes play/pause to the music helper on the home Pi (sonos-bridge/bridge.py).
+let SN=JSON.parse(localStorage.getItem('wk_sonos')||'null'),MU=null;   // MU: this workout's music {name,on,msg}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function sonos(path,body){const pin=localStorage.getItem('familyPin');if(!pin)return null;
+ try{const r=await fetch(API+path,body?{method:'POST',headers:{'X-Pin':pin,'Content-Type':'text/plain'},body:JSON.stringify(body)}:{headers:{'X-Pin':pin}});
+  if(!r.ok)return null;return await r.json()}catch(e){return null}}
+async function sonosInfo(){const d=await sonos('/sonos');if(d&&!d.message){SN=d;localStorage.setItem('wk_sonos',JSON.stringify(d))}return d}
+const favOf=id=>SN&&SN.settings&&SN.settings.people[id]&&SN.settings.people[id].favorite;
+function musicBar(){if(!MU)return'';return `<div class="music"><span id="mu">🎵 ${esc(MU.msg||MU.name)}</span>${MU.ok===false?'':`<button onclick="toggleMusic()">${MU.on?'⏸ Pause':'▶ Play'}</button>`}</div>`}
+function paintBar(){const el=document.querySelector('.music');if(el)el.outerHTML=musicBar()}
+async function startMusic(){const f=favOf(pid);MU=null;if(!f||!SN||!SN.settings.room)return;
+ MU={name:f,on:true,msg:'Starting '+f+'…'};paintBar();const r=await sonos('/sonos/cmd',{op:'play',person:pid});
+ if(!MU)return;if(r&&r.ok){MU.msg=f+' on '+r.room}else{MU.ok=false;MU.on=false;MU.msg='Music didn’t start: '+((r&&r.message)||'no connection')}paintBar()}
+async function toggleMusic(){if(!MU)return;MU.on=!MU.on;paintBar();const r=await sonos('/sonos/cmd',{op:MU.on?'resume':'pause'});
+ if(!(r&&r.ok)){MU.on=!MU.on;paintBar()}}
+function stopMusic(){if(MU&&MU.on)sonos('/sonos/cmd',{op:'pause'});MU=null}
+async function music(){onHome=false;A.classList.remove('wide');
+ A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>🎵 Music</h2><p class="mute">Checking the speakers…</p>`;
+ const d=await sonosInfo()||SN;if(onHome||!A.querySelector('h2')||A.querySelector('h2').textContent!=='🎵 Music')return;paintMusic(d)}
+function paintMusic(d,note){
+ if(!d){A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>🎵 Music</h2><p>Couldn’t reach the workout server. Check the internet and try again.</p>`;return}
+ const st=d.settings||{room:'',people:{}},opt=(list,cur,none)=>`<option value="">${none}</option>`+list.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')+
+  (cur&&!list.includes(cur)?`<option selected>${esc(cur)}</option>`:'');
+ A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>🎵 Music</h2>`+
+ (d.online?`<p class="mute">✅ The music helper on the Pi is connected.</p>`:`<p class="cue">The music helper on the Pi isn’t connected right now, so music won’t play. Check that the Pi is on.</p>`)+
+ `<p style="margin-top:1rem"><b>Speaker</b></p><select onchange="saveMusic({room:this.value})">${opt(d.rooms||[],st.room,'Pick a speaker')}</select>`+
+ `<p style="margin-top:1.2rem"><b>Each person’s music</b></p>`+
+ Object.entries(R.people).map(([id,p])=>{const f=(st.people[id]||{}).favorite||'';return `<div class="prow"><b>${esc(p.name)}</b><select onchange="saveMusic({people:{'${id}':{favorite:this.value}}})">${opt(d.favorites||[],f,'No music')}</select><button class="sec" ${f?'':'disabled'} onclick="tryMusic('${id}')">▶ Try</button></div>`}).join('')+
+ `<p id="mnote" class="hint" style="min-height:1.5em;margin-top:.8rem">${note?esc(note):''}</p><div class="row"><button class="sec" style="flex:1" onclick="musicCmd({op:'pause'})">⏸ Stop music</button><button class="sec" style="flex:1" onclick="refreshMusic()">↻ Refresh list</button></div>`+
+ `<p class="mute" style="margin-top:1rem">To add music: in the Sonos app, find a playlist in Amazon Music, tap ⋯ and choose <b>Add to Sonos Favorites</b>. Then tap Refresh list here.</p>`}
+async function saveMusic(ch){const d=await sonos('/sonos/settings',ch);if(d){SN=d;localStorage.setItem('wk_sonos',JSON.stringify(d));paintMusic(d,'Saved.')}else paintMusic(SN,'Couldn’t save. Try again.')}
+async function musicCmd(c){const n=$('mnote');if(n)n.textContent='…';const r=await sonos('/sonos/cmd',c);if($('mnote'))$('mnote').textContent=r?(r.ok?'✓ '+r.message:r.message):'Couldn’t reach the workout server.';return r}
+function tryMusic(id){musicCmd({op:'play',person:id})}
+async function refreshMusic(){const r=await musicCmd({op:'refresh'});if(r&&r.ok){const d=await sonosInfo();paintMusic(d||SN,'✓ List updated.')}}
 async function flush(){let q=ld('outbox');while(q.length){
   const pin=getPin();if(!pin)return;
   try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'X-Pin':pin,'Content-Type':'text/plain'},body:JSON.stringify(q[0])});
