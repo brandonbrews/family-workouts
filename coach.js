@@ -62,7 +62,7 @@ function markSeen(e){
 // The "watch first" screen shown before the first set of a move (the first 3 times you do it).
 function learn(e, again){
   clearInterval(timer); const d = Demos.demoFor(e), k = Demos.keyOf(d);
-  A.innerHTML = `<div class="bar"><button class="ghost" onclick="quit()">‹ Quit</button>${again ? '' : backButton()}</div>
+  A.innerHTML = `<div class="bar"><button class="ghost" onclick="quit()">‹ Quit</button>${again ? '' : backButton()}</div>${typeof musicBar==='function'?musicBar():''}
    <p class="mute">Watch first · ${e.name}</p>
    <div class="exgrid"><div><div class="fig learnfig"><canvas class="demo" data-demo="${k}"></canvas><div class="say"></div></div></div><div>
    <ol class="steps">${d.steps.map(x => `<li>${x}</li>`).join('')}</ol>
