@@ -70,11 +70,12 @@ async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();con
 function home(){clearInterval(timer);camStop();stopMusic();onHome=true;A.classList.add('wide');refreshCounts();sonosInfo();
  A.innerHTML=`<h1>Family Workouts</h1><div class="top"><p class="mute">Who's working out?</p><button class="ghost" onclick="music()">🎵 Music</button></div><div class="grid">`+
  Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span><img src="alebrijes/${id}.svg" alt="" style="width:1.6em;height:1.6em;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${p.emoji}'))"></span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`}
-function pick(id){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=ld('sessions').filter(x=>x.person===id&&!x.other).length%D.length;
- A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2>${R.people[id].name}, pick a workout</h2><span class="lvl">${levelLine(id)}</span>`+
+function pick(id,synced){pid=id;onHome=false;A.classList.remove('wide');const D=days(id),n=planDone(id)%D.length;
+ A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2 id="pickhead">${R.people[id].name}, pick a workout</h2><span class="lvl">${levelLine(id)}</span>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')+
  `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`+
- `<button class="day" onclick="past()">✏️ Past workouts<br><small class="mute">Fix or delete one you already did</small></button>`}
+ `<button class="day" onclick="past()">✏️ Past workouts<br><small class="mute">Fix or delete one you already did</small></button>`;
+ if(!synced)syncHistory(id).then(r=>{if(r==='changed'&&pid===id&&$('pickhead'))pick(id,1)})}
 function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};startMusic();show()}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
@@ -155,16 +156,17 @@ function tryMusic(id){musicCmd({op:'play',person:id})}
 async function refreshMusic(){const r=await musicCmd({op:'refresh'});if(r&&r.ok){const d=await sonosInfo();paintMusic(d||SN,'✓ List updated.')}}
 // Sends finished workouts and edits to the Worker, oldest first, one at a time. The outbox is re-read after every
 // request because more can be added while one is on its way.
-let flushing=null,sendingId=null;
-function flush(){return flushing||(flushing=flushAll().finally(()=>{flushing=null;sendingId=null}))}
+let flushing=null,sendingId=null,flushes=0;
+function flush(){flushes++;return flushing||(flushing=flushAll().finally(()=>{flushing=null;sendingId=null}))}
 async function flushAll(){let holdEdits=false,sent=false;
  for(;;){const x=ld('outbox').find(x=>!(x.edit&&holdEdits));if(!x)break;
   const pin=getPin();if(!pin)break;sendingId=x.qid;
   try{const r=await fetch(x.edit?API+'/edit':SYNC_URL,{method:'POST',headers:{'X-Pin':pin,'Content-Type':'text/plain'},body:JSON.stringify(x.edit?{old:x.old,new:{session:x.session,sets:x.sets}}:{session:x.session,sets:x.sets})});
    if(r.status===401){localStorage.removeItem('familyPin');break}
    if(x.edit&&r.status===404){holdEdits=true;continue}   // the Worker doesn't know /edit yet: keep edits for later, still send workouts
-   if(x.edit&&r.status===409){const S=ld('sessions'),m=S.find(y=>y.sid===x.session.sid);if(m){m.unmatched=1;sv('sessions',S)}}   // the Sheet was changed by hand
+   if(x.edit&&r.status===409)conflict=x.session.person;   // it was changed somewhere else first: syncHistory gets that version
    else if(!r.ok)break;
+   const S=ld('sessions'),m=S.find(y=>y.sid&&y.sid===x.session.sid);if(m){m.synced=1;sv('sessions',S)}
    localStorage.setItem('familyPin',pin);sv('outbox',ld('outbox').filter(y=>y.qid!==x.qid));sent=true}catch(e){break}}
  if(sent){lbAt=0;if(onHome)refreshCounts()}}
 window.addEventListener('online',flush);

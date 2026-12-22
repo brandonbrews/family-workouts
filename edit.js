@@ -69,6 +69,52 @@ function saveEdit(sid, date, rows){
   sv('outbox', q); flush();
 }
 
+// ---------- Shared history ----------
+// The Sheet has everyone's workouts from every device. syncHistory copies one person's newest ones here, so past workouts,
+// "last time" weights and the up-next day are the same everywhere. Sessions known to be in the Sheet are marked `synced`:
+// if one of those is no longer there, it was changed or deleted on another device.
+let conflict = null;   // whose edit was refused because the workout had already changed on another device
+const planLocal = id => ld('sessions').filter(x => x.person === id && !x.other).length;
+const planExtra = () => JSON.parse(localStorage.getItem('wk_planextra') || '{}');   // plan workouts too old to be copied here
+const planDone = id => Math.max(0, planLocal(id) + (planExtra()[id] || 0));
+// Resolves to 'changed', 'same', or 'offline' when the shared log can't be read (or still has edits waiting to be sent).
+async function syncHistory(id){
+  await flush();
+  const waiting = () => ld('outbox').some(x => x.session.person === id), at = flushes, pin = localStorage.getItem('familyPin');
+  if (!pin || waiting()) return 'offline';
+  try {
+    const r = await fetch(API + '/history?person=' + encodeURIComponent(id), {headers: {'X-Pin': pin}});
+    if (!r.ok) return 'offline';
+    const H = await r.json();
+    if (at !== flushes || waiting() || ED) return 'same';   // something was saved or opened meanwhile, so this copy may be old
+    return mergeHistory(id, H) ? 'changed' : 'same';
+  } catch (e) { return 'offline'; }
+}
+function mergeHistory(id, H){
+  const S = ld('sessions'), L = ld('log'), before = planDone(id), drop = new Set(), add = [], keep = [];
+  const key = (ss, rows) => JSON.stringify([ss.date, ss.workout, ss.sets, rows.map(r => [r.date, r.ex, r.name, r.set, r.reps, r.load, r.secs])]);
+  const bySid = new Map(); for (const r of L) if (r.sid) bySid.set(r.sid, (bySid.get(r.sid) || []).concat(r));
+  const local = S.filter(x => x.person === id).map(ss => ({ss, key: key(ss, bySid.get(ss.sid) || [])}));
+  const claim = test => { const x = local.find(x => !x.used && test(x)); if (x) x.used = 1; return x; };
+  const found = H.sessions.map(h => { const k = key(h, h.rows); return claim(x => x.key === k); });
+  H.sessions.forEach((h, n) => {
+    const same = found[n], x = same || claim(x => x.ss.date === h.date && x.ss.workout === h.workout);
+    if (x && (same || !h.rows.length)) { keep.push({...x.ss, synced: 1}); return; }
+    const sid = x ? x.ss.sid : newId(); drop.add(sid);
+    keep.push({date: h.date, person: id, workout: h.workout, sets: h.sets, sid, synced: 1, ...(h.rows[0] && h.rows[0].ex.startsWith('other_') ? {other: 1} : {})});
+    for (const r of h.rows) add.push({...r, person: id, workout: h.workout, sid});
+  });
+  // With more than the newest 60 in the Sheet, older ones here are left alone.
+  const since = H.more ? H.sessions[0].date : '';
+  for (const x of local) if (!x.used) { if (x.ss.synced && x.ss.date > since) drop.add(x.ss.sid); else keep.push(x.ss); }
+  const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+  sv('sessions', S.filter(x => x.person !== id).concat(keep).sort(byDate));
+  if (drop.size) sv('log', L.filter(r => !drop.has(r.sid)).concat(add).sort(byDate));
+  const extra = planExtra(), unsent = keep.filter(x => !x.synced && !x.other).length;
+  extra[id] = H.plan + unsent - planLocal(id); localStorage.setItem('wk_planextra', JSON.stringify(extra));
+  return drop.size > 0 || before !== planDone(id);
+}
+
 // ---------- During a workout ----------
 const backButton = () => W.rows.length ? `<button class="ghost" onclick="stepBack()">↩ Back a set</button>` : '';
 // Undo the last logged set and show it again, with the numbers that were typed in.
@@ -91,16 +137,23 @@ function quit(){
 // ---------- After a workout ----------
 function plain(){ clearInterval(timer); A.classList.remove('wide', 'twocol'); scrollTo(0, 0); }
 const niceDate = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'});
-function past(note){
-  plain();
+function past(note, state){
+  plain(); ED = null;
   const log = ld('log'), list = ld('sessions').map((x, k) => ({...x, k})).filter(x => x.person === pid && log.some(r => r.sid === x.sid))
     .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.k - a.k).slice(0, 30);
   A.innerHTML = `<button class="ghost" onclick="pick(pid)">‹ Back</button><h2>${escH(R.people[pid].name)}’s past workouts</h2>
-    ${note ? `<p class="hint" role="status">${note}</p>` : ''}<p class="mute">${list.length ? 'Tap one to fix or delete it. ' : ''}Only workouts done on this device show here.</p>` +
-    list.map(x => `<button class="day" onclick="editWorkout('${x.sid}')">${escH(x.workout)}<br><small class="mute">${niceDate(x.date)} · ${x.other ? escH(log.find(r => r.sid === x.sid).name) : x.sets + ' set' + (x.sets === 1 ? '' : 's')}${x.unmatched ? ' · not updated in the shared log' : ''}</small></button>`).join('');
+    ${note ? `<p class="hint" role="status">${note}</p>` : ''}<p class="mute" id="pasthead">${list.length ? 'Tap one to fix or delete it. ' : state && state !== 'offline' ? 'None yet. ' : ''}${!state ? 'Checking for workouts from other devices…' : state === 'offline' ? 'Couldn’t check the shared log, so this may only show workouts from this device.' : ''}</p>` +
+    list.map(x => `<button class="day" onclick="editWorkout('${x.sid}')">${escH(x.workout)}<br><small class="mute">${niceDate(x.date)} · ${x.other ? escH(log.find(r => r.sid === x.sid).name) : x.sets + ' set' + (x.sets === 1 ? '' : 's')}</small></button>`).join('');
+  if (state) return;
+  const id = pid;
+  syncHistory(id).then(r => {
+    if (pid !== id || !$('pasthead')) return;
+    if (conflict === id && r !== 'offline') { conflict = null; note = 'That workout was already changed on another device, so your change wasn’t saved. Here’s the latest.'; }
+    const y = scrollY; past(note, r); scrollTo(0, y);
+  });
 }
 
-let ED;
+let ED = null;
 // Which boxes a row needs: reps (with or without weight), a time, or nothing for "Did it!" moves.
 function kindOf(r){
   if (r.ex.startsWith('other_')) return 'min';
