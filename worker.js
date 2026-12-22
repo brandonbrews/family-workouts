@@ -74,6 +74,40 @@ export default { async fetch(req, env){
     return out({plan:all.filter(x=>!x.rows[0]?.ex.startsWith('other_')).length, more:all.length>60, sessions:all.slice(-60)});
   }
 
+  // Every weighted set one person has logged, plus their body weights, for the charts.
+  // Body weights live in their own tab, Body (date, person, pounds), made the first time one is saved.
+  if (url.pathname==='/weights'){
+    const readBody = async () => { const r = await api(env,t,'values/Body!A:C?valueRenderOption=UNFORMATTED_VALUE');
+      return r.ok ? (await r.json()).values||[] : r.status===400 ? null : undefined; };   // null: no such tab yet. undefined: Google had a problem
+    const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d||'');
+    if (req.method==='GET'){
+      const who = url.searchParams.get('person');
+      const [r, body] = await Promise.all([api(env,t,'values/Sets!A:I?valueRenderOption=UNFORMATTED_VALUE'), readBody()]);
+      if (!r.ok || body===undefined) return out({error:'could not read the sheet'},502);
+      const byDate = (a,b) => a.date<b.date?-1:a.date>b.date?1:0;
+      return out({
+        lifts:((await r.json()).values||[]).filter(x=>isDate(x[0]) && x[1]===who && +x[6]>0 && +x[7]>0)
+          .map(x=>({date:x[0],ex:String(x[3]),name:String(x[4]??x[3]),reps:+x[6],load:+x[7]})).sort(byDate),
+        body:(body||[]).filter(x=>isDate(x[0]) && x[1]===who && +x[2]>0).map(x=>({date:x[0],lb:+x[2]})).sort(byDate)});
+    }
+    if (req.method==='POST'){
+      const {person, date, lb} = await req.json();
+      if (!Object.hasOwn(routines.people,person) || !isDate(date) || typeof lb!=='number' || !(lb>=0 && lb<1000)) return out({error:'bad weight'},400);
+      let body = await readBody();
+      if (body===undefined) return out({error:'could not read the sheet'},502);
+      if (body===null){
+        const made = await api(env,t,':batchUpdate',{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Body'}}}]})});
+        if (!made.ok) return out({error:'could not change the sheet'},502);
+        body = [];
+      }
+      // One row per person per day: saving again replaces it, and 0 means removed.
+      const at = body.findIndex(x=>x[0]===date && x[1]===person), values = JSON.stringify({values:[[date,person,lb]]});
+      const r = at>=0 ? await api(env,t,`values/Body!A${at+1}:C${at+1}?valueInputOption=RAW`,{method:'PUT',body:values})
+        : lb ? await api(env,t,'values/Body!A:C:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:values}) : {ok:true};
+      return r.ok ? out({ok:true}) : out({error:'could not change the sheet'},502);
+    }
+  }
+
   // Fix or delete a workout that's already in the Sheet. The app sends the rows as they were and as they should be
   // (no new rows means delete). Nothing changes unless the old rows are found exactly as sent.
   if (req.method==='POST' && url.pathname==='/edit'){
