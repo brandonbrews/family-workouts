@@ -41,7 +41,7 @@ input{width:100%;font:inherit;font-size:1.75rem;font-weight:800;padding:.6rem;bo
 @media(min-width:60rem) and (orientation:landscape){.oform{display:grid;grid-template-columns:1.2fr 1fr;gap:1.4rem;align-items:start}.oform .acts button{padding:1rem .3rem}}
 table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
-<script src="demos.js"></script><script src="coach.js"></script><script src="edit.js"></script>
+<script src="demos.js"></script><script src="coach.js"></script><script src="edit.js"></script><script src="weights.js"></script>
 <script>
 const API="https://workout-log.brandonhorn.workers.dev",SYNC_URL=API+"/log";
 const $=s=>document.getElementById(s),A=$('app');
@@ -68,7 +68,7 @@ function pick(id,synced){pid=id;onHome=false;A.classList.remove('wide');const D=
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2 id="pickhead">${R.people[id].name}, pick a workout</h2><span class="lvl">${levelLine(id)}</span>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercises${k===n?' · up next':''}</small></button>`).join('')+
  `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`+
- `<button class="day" onclick="past()">✏️ Past workouts<br><small class="mute">Fix or delete one you already did</small></button>`;
+ `<button class="day" onclick="past()">✏️ Past workouts<br><small class="mute">Fix or delete one you already did</small></button>`+weightsButton(id);
  if(!synced)syncHistory(id).then(r=>{if(r==='changed'&&pid===id&&$('pickhead'))pick(id,1)})}
 function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};show()}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
