@@ -42,6 +42,38 @@ export default { async fetch(req, env){
     return out({ok:true});
   }
 
+  // One person's newest workouts with every set, so any device can show, edit and learn from them.
+  if (req.method==='GET' && url.pathname==='/history'){
+    const got = await api(env,t,'values:batchGet?ranges=Sets!A:I&ranges=Sessions!A:D&valueRenderOption=UNFORMATTED_VALUE');
+    if (!got.ok) return out({error:'could not read the sheet'},502);
+    const [sets, sessions] = (await got.json()).valueRanges.map(v=>v.values||[]), who = url.searchParams.get('person');
+    // The tabs share no id. Split Sets into runs (a run ends when the person or workout changes, or a set repeats),
+    // then give each session the first unused run of its length.
+    const runs = []; let last, seen;
+    for (const r of sets){
+      const key = r[1]+'|'+r[2], set = r[3]+'|'+r[5];
+      if (key!==last || seen.has(set)){ runs.push({key,rows:[]}); seen = new Set(); last = key; }
+      seen.add(set); runs[runs.length-1].rows.push(r);
+    }
+    const take = ([date,person,workout,n]) => {
+      const key = person+'|'+workout, fits = rows => rows.length===+n && rows[rows.length-1][0]===date;
+      let from = runs.findIndex(x=>!x.used && x.key===key && fits(x.rows)), to = from;
+      // A plan that lists the same exercise twice makes several runs in a row: join them.
+      for (let a=0;from<0 && a<runs.length;a++){
+        let rows = [];
+        for (let b=a;b<runs.length && !runs[b].used && runs[b].key===key && rows.length<+n;b++){ rows = rows.concat(runs[b].rows); if (fits(rows)){ from = a; to = b; break; } }
+      }
+      if (from<0) return [];   // changed by hand in the Sheet: listed without its sets
+      return runs.slice(from,to+1).flatMap(x=>{ x.used = 1; return x.rows; });
+    };
+    const num = v => Number(v)||0;
+    const all = sessions.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x[0]||'') && x[1]===who).map(x=>({date:x[0],workout:x[2],sets:num(x[3]),
+      rows:take(x).map(r=>({date:r[0],ex:String(r[3]??''),name:String(r[4]??''),set:num(r[5]),reps:num(r[6]),load:num(r[7]),secs:num(r[8])}))}))
+      .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    // plan: how many workouts from their plan they've ever done (runs, swims etc. don't count), which decides what's up next.
+    return out({plan:all.filter(x=>!x.rows[0]?.ex.startsWith('other_')).length, more:all.length>60, sessions:all.slice(-60)});
+  }
+
   // Fix or delete a workout that's already in the Sheet. The app sends the rows as they were and as they should be
   // (no new rows means delete). Nothing changes unless the old rows are found exactly as sent.
   if (req.method==='POST' && url.pathname==='/edit'){
