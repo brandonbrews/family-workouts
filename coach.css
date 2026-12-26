@@ -53,3 +53,13 @@ input.small,.edset input{font-size:1.2rem;padding:.45rem;min-height:2.9rem}
 .lift path{fill:none;stroke:var(--pu);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .lift circle{fill:var(--pu);stroke:var(--card);stroke-width:2}
 .lift th{text-align:left;font-size:.9rem;color:var(--mute)}
+/* The exercise list and swapping (swaps.js) */
+.plan{list-style:none;margin:.7rem 0;padding:0}.plan,.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));gap:.5rem .8rem}
+.plan li,.opt{display:flex;align-items:center;gap:.7rem;background:var(--card);border:2px solid #E4DEF0;border-radius:.9rem;padding:.5rem .6rem .5rem .8rem;min-height:3.6rem;color:var(--ink);text-align:left}
+.plan li.now{border-color:var(--pu);box-shadow:0 0 0 3px var(--go)}.plan li.past{background:transparent}.plan li.past .pe{color:var(--pu);font-weight:900}
+.pe{flex:none;width:1.8rem;font-size:1.4rem;text-align:center}.pt{flex:1;min-width:0;line-height:1.25}.pt b{display:block}.pt small{display:block;color:var(--mute);font-weight:400}
+.sw{flex:none;background:#E4DEF0;color:var(--pu);padding:.6rem .7rem;font-size:1rem;min-height:2.75rem}
+.opt{width:100%}.opt em{flex:none;max-width:40%;font-style:normal;font-size:.85rem;font-weight:700;color:var(--pu);background:#E4DEF0;border-radius:1rem;padding:.2rem .6rem;text-align:center}
+#sheet{width:min(56rem,96vw);max-height:92vh;border:0;border-radius:1.1rem;padding:1rem;background:var(--bg);color:var(--ink);overflow:auto}
+#sheet::backdrop{background:rgba(29,21,48,.6)}
+.shtop{display:flex;justify-content:space-between;align-items:center;gap:.8rem}.shtop h2{margin:0}.shtop .sec2{width:auto;flex:none;margin:0;min-height:2.75rem}

@@ -41,7 +41,7 @@ input{width:100%;font:inherit;font-size:1.75rem;font-weight:800;padding:.6rem;bo
 @media(min-width:60rem) and (orientation:landscape){.oform{display:grid;grid-template-columns:1.2fr 1fr;gap:1.4rem;align-items:start}.oform .acts button{padding:1rem .3rem}}
 table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
-<script src="demos.js"></script><script src="coach.js"></script><script src="edit.js"></script><script src="weights.js"></script>
+<script src="demos.js"></script><script src="coach.js"></script><script src="edit.js"></script><script src="weights.js"></script><script src="swaps.js"></script>
 <script>
 const API="https://workout-log.brandonhorn.workers.dev",SYNC_URL=API+"/log";
 const $=s=>document.getElementById(s),A=$('app');
@@ -70,15 +70,15 @@ function pick(id,synced){pid=id;onHome=false;A.classList.remove('wide');const D=
  `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`+
  `<button class="day" onclick="past()">✏️ Past workouts<br><small class="mute">Fix or delete one you already did</small></button>`+weightsButton(id);
  if(!synced)syncHistory(id).then(r=>{if(r==='changed'&&pid===id&&$('pickhead'))pick(id,1)})}
-function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};show()}
+function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};planScreen();scrollTo(0,0)}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
  const hit=last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
-function show(){clearInterval(timer);const e=W.ex[i];
+function show(){clearInterval(timer);drawSheet();const e=W.ex[i];
  if(!e)return done();const was=W.redo[i+':'+s];
  if(s===1&&!W.learned[i]&&needsLearn(e)){W.learned[i]=1;return learn(e)}
  const dots=Array.from({length:e.sets},(_,k)=>`<i class="${k<s?'on':''}"></i>`).join('');
- const head=`<div class="bar"><button class="ghost" onclick="quit()">‹ Quit</button>${backButton()}</div><p class="mute">${W.name} · ${e.warm?'warm-up':'exercise '+(i+1)+' of '+W.ex.length}</p><h2 style="text-align:center">${e.name}</h2>${stageHTML(e)}<div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue||''}</div>${coachButtons(e)}`;
+ const head=`<div class="bar"><button class="ghost" onclick="quit()">‹ Quit</button>${backButton()}</div><p class="mute">${W.name} · ${e.warm?'warm-up':'exercise '+(i+1)+' of '+W.ex.length}</p><h2 style="text-align:center">${e.name}</h2>${stageHTML(e)}<div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue||''}</div>${coachButtons(e)}${planButtons()}`;
  const d=Demos.demoFor(e),pace=d&&!d.hold_only&&!CAM.on?`<button class="sec2" id="pace" onclick="startPace()">▶ Count with me</button>`:'';
  if(e.kind==='reps'){const g=e.load?suggest(e):null;
   A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:'')+
@@ -104,7 +104,7 @@ function logSet(secs){clearInterval(timer);unlock();const e=W.ex[i];const r=$('r
  if(!W.saved){const L=ld('log');L.push(row);sv('log',L)}W.rows.push(row);W.pos.push([i,s]);
  if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;const nx=W.ex[i];nx?rest(e.rest||0):show()}}
 function rest(n){clearInterval(timer);if(!n)return show();let t=n;
- A.innerHTML=`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center">Next: ${W.ex[i].name}, set ${s}</p><button class="pri" onclick="show()">Skip rest</button><div style="text-align:center">${backButton()}</div>`;
+ A.innerHTML=`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center" id="nx">${nextLine()}</p><button class="pri" onclick="show()">Skip rest</button><div style="text-align:center">${backButton()}<button class="ghost" onclick="listSheet()">📋 All exercises</button></div>`;drawSheet();
  timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){ding('rest');show()}},1000)}
 function done(){camStop();
  if(W.saved)saveEdit(W.sid,W.date,W.rows);   // finished again after stepping back: update the saved workout, don't add another

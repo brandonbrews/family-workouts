@@ -152,14 +152,22 @@ D.bicycle = {kf:[{hip:[55,90],torso:-165,tilt:-20,lN:{a:[-60,20]},lF:{a:[-8,-8]}
   t:[0.9,0.9], say:['Twist…','Other side…'], hold:[0.2,0.2], view:'side',
   steps:['Lie on your back, hands lightly behind your head.','Bring one knee in while the other leg stretches out.','Switch legs slowly, like pedaling a bike. Twist your shoulder toward the bent knee.'],
   oops:'Don’t pull on your head. Keep your lower back pressed to the floor.'};
+// The recumbent exercise bike: sitting back in the seat, feet going round the pedals.
+const PEDAL = [68,72], pedalAt = k => { const a = k*45*R; return {t:[PEDAL[0]+6*Math.cos(a), PEDAL[1]+6*Math.sin(a)]}; };
+D.bike = {kf:[0,1,2,3,4,5,6,7].map(k => ({hip:[36,66],torso:-106,tilt:12,lN:pedalAt(k),lF:pedalAt(k+4),aN:{t:[52,50]},aF:{t:[53,49]},eb:-1})),
+  t:Array(8).fill(0.125), say:Array(8).fill('Steady pace…'), even:1, props:{bike:PEDAL}, view:'side', hold_only:1,
+  steps:['Slide the seat so your knee stays a little bent when the pedal is farthest away.','Sit back with your back against the seat, feet strapped in the pedals.','Pedal smoothly. Start easy, then turn the resistance up a little at a time.'],
+  oops:'Don’t lock your knees straight or slide forward off the backrest.'};
+D.bbrow = {...D.row, kf:[HINGE, o(HINGE,{aN:{a:[150,80]},aF:{a:[152,82]}})],
+  steps:['Stand over the bar, hinge forward with a flat back.','Pull the bar to your belly button, elbows going back.','Lower it slowly.']};
 D.splitsquat = {...D.lunge, kf:[o(STAND,{lN:{t:[66,92]},lF:{t:[32,90]}}), o(STAND,{hip:[50,72],lN:{t:[66,92]},lF:{t:[32,90]}})],
   t:[2,1.2], say:['Down slowly…','Push up!'], hold:[0.3,0.3]};
 
 // Which demo fits an exercise: its "demo" field if set, else words in its id and name.
-const RULES = [[/crab/,'crab'],[/bicycle|bike/,'bicycle'],[/wall.?sit/,'wallsit'],[/squat.?jump|jump.?squat/,'squatjump'],[/split|bulgarian/,'splitsquat'],[/squat/,'squat'],
+const RULES = [[/crab/,'crab'],[/bicycle|bike.?leg/,'bicycle'],[/bike|cycling|recumbent/,'bike'],[/wall.?sit/,'wallsit'],[/squat.?jump|jump.?squat/,'squatjump'],[/split|bulgarian/,'splitsquat'],[/squat/,'squat'],
   [/push.?up/,'pushup'],[/side.?plank/,'sideplank'],[/plank/,'plank'],[/lunge/,'lunge'],[/superman/,'superman'],[/bear/,'bear'],
   [/mountain|climber/,'climber'],[/hollow/,'hollow'],[/jack|star.?jump/,'jacks'],[/high.?knee|skip|march/,'highknees'],[/bridge|hip.?thrust/,'bridge'],
-  [/hang/,'hang'],[/deadlift|rdl|hinge|swing|good.?morning/,'hinge'],[/row/,'row'],[/bench|incline|chest.?press/,'bench'],[/press|ohp/,'ohp']];
+  [/hang/,'hang'],[/deadlift|rdl|hinge|swing|good.?morning/,'hinge'],[/barbell.*row|bent.?over.?row/,'bbrow'],[/row/,'row'],[/bench|incline|chest.?press/,'bench'],[/press|ohp/,'ohp']];
 function demoFor(e){
   if (!e) return null;
   if (e.demo) return D[e.demo] || null;
@@ -177,7 +185,7 @@ function poseAt(d, ts){
   const loops = Math.floor(ts/total); let x = ts - loops*total;
   for (const [k, h, t] of seg){
     if (x < h) return {p:d.kf[k], say:d.say[k], loops};
-    x -= h; if (x < t) return {p:mix(d.kf[k], d.kf[(k+1)%n], ease(x/t)), say:d.say[k], loops};
+    x -= h; if (x < t) return {p:mix(d.kf[k], d.kf[(k+1)%n], d.even ? x/t : ease(x/t)), say:d.say[k], loops};
     x -= t;
   }
   return {p:d.kf[0], say:d.say[0], loops};
@@ -193,6 +201,11 @@ function drawFigure(ctx, w, h, d, p, col){
   if (pr.wall) line([[pr.wall,20],[pr.wall,93.5]], '#CFC7E3', 2);
   if (pr.bar) line([[20,pr.bar],[80,pr.bar]], '#8C83A3', 2.5);
   if (pr.bench){ const [x1,y,x2] = pr.bench; line([[x1,y+4],[x2,y+4]], '#CFC7E3', 5); line([[x1+6,y+4],[x1+6,93]], '#CFC7E3', 2); line([[x2-6,y+4],[x2-6,93]], '#CFC7E3', 2); }
+  if (pr.bike){ const [cx,cy] = pr.bike, c = '#CFC7E3';
+    line([[14,92],[86,92]], c, 3); line([[34,75],[34,92]], c, 3); line([[34,84],[cx,cy],[76,92]], c, 3);   // base and frame
+    line([[27,74],[43,74]], c, 5); line([[25,72],[17,42]], c, 5);                                         // seat and backrest
+    line([[cx+3,cy],[63,42]], c, 3); line([[63,49],[53,50]], '#8C83A3', 2.5); line([[60,38],[66,46]], '#8C83A3', 5);   // mast, handlebar, screen
+    const [x,y] = P([cx,cy]); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 9*s, 0, 7); ctx.fill(); }
   const front = d.view === 'front', far = front ? col.main : col.far;
   const foot = (k, a) => { const sh = Math.atan2(a[1]-k[1], a[0]-k[0])/R; return add(a, dir(front ? 90 : sh - 90), LEN.foot); };
   // far side first, so the near arm and leg are drawn on top
