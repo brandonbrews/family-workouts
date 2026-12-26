@@ -166,6 +166,7 @@ function planned(ex){
     const all = (p.days || []).flatMap(d => d.ex).concat(p.more ? [...(p.more.warmup || []), ...(p.more.add || []).flat()] : []);
     const e = all.find(x => x && x.id === ex); if (e) return e;
   }
+  return swapMove(ex);   // swapped in from swaps.js
 }
 function editWorkout(sid){
   const ss = ld('sessions').find(x => x.sid === sid); if (!ss) return past();
