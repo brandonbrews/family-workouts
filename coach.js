@@ -37,11 +37,11 @@ function grow(id, e, lv){
 // A person's own "more" block in routines.json adds to their plan only (not to anyone who copies their days):
 //   "more": {"warmup": [exercises done first every day], "add": [[extra for day 1], [day 2], ...], "extraSets": 1}
 function adapt(id, list){
-  const lv = levelOf(id), more = (R.people[id] || {}).more || {};
+  const lv = levelOf(id), more = (R.people[id] || {}).more || {}, lifts = list.some(d => d.ex.some(e => e.load));
   return list.map((d, k) => {
     let ex = d.ex.concat(((more.add || [])[k] || []));
     if (more.extraSets) ex = ex.map(e => e.kind === 'done' ? e : {...e, sets: (e.sets || 1) + more.extraSets});
-    ex = ex.map(e => grow(id, e, lv));
+    ex = ex.map(e => grow(id, flatPushup(e, lifts), lv)).map(e => canLoad(e, lifts) ? {...e, load: true} : e);
     if (more.warmup) ex = more.warmup.map(e => ({...e, warm: 1})).concat(ex);
     return {...d, ex};
   });
