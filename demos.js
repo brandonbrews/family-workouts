@@ -160,6 +160,12 @@ D.bike = {kf:[0,1,2,3,4,5,6,7].map(k => ({hip:[36,66],torso:-106,tilt:12,lN:peda
   oops:'Don’t lock your knees straight or slide forward off the backrest.'};
 D.bbrow = {...D.row, kf:[HINGE, o(HINGE,{aN:{a:[150,80]},aF:{a:[152,82]}})],
   steps:['Stand over the bar, hinge forward with a flat back.','Pull the bar to your belly button, elbows going back.','Lower it slowly.']};
+D.pushslow = {...D.pushup, t:[3,1.2], say:['Down… 3 seconds…','Push!']};
+// Knee push-up: the knees stay put and the body tips as one straight line.
+D.pushknee = {...D.pushup, kf:[{hip:[55.5,80.4],torso:-28.7,tilt:10,lN:{a:[151.3,200]},lF:{a:[151.3,204]},aN:{t:[82,93]},aF:{t:[80,93]}},
+                               {hip:[57.8,87.5],torso:-7.2,tilt:10,lN:{a:[172.8,200]},lF:{a:[172.8,204]},aN:{t:[82,93]},aF:{t:[80,93]}}],
+  track:'', steps:['Hands under your shoulders, knees on the floor.','Make a straight line from your head to your knees.','Lower your chest slowly, counting 2, then push the floor away.'],
+  oops:'Don’t bend at the hips. Your bottom stays in line with your back.'};
 D.splitsquat = {...D.lunge, kf:[o(STAND,{lN:{t:[66,92]},lF:{t:[32,90]}}), o(STAND,{hip:[50,72],lN:{t:[66,92]},lF:{t:[32,90]}})],
   t:[2,1.2], say:['Down slowly…','Push up!'], hold:[0.3,0.3]};
 
