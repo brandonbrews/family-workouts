@@ -41,7 +41,7 @@ function adapt(id, list){
   return list.map((d, k) => {
     let ex = d.ex.concat(((more.add || [])[k] || []));
     if (more.extraSets) ex = ex.map(e => e.kind === 'done' ? e : {...e, sets: (e.sets || 1) + more.extraSets});
-    ex = ex.map(e => grow(id, e, lv)).map(e => canLoad(e, lifts) ? {...e, load: true} : e);
+    ex = ex.map(e => grow(id, flatPushup(e, lifts), lv)).map(e => canLoad(e, lifts) ? {...e, load: true} : e);
     if (more.warmup) ex = more.warmup.map(e => ({...e, warm: 1})).concat(ex);
     return {...d, ex};
   });
