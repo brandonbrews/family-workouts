@@ -174,7 +174,7 @@ function editWorkout(sid){
   for (const row of rowsOf(sid)) {
     let g = ED.groups[ED.groups.length - 1];
     if (!g || g.ex !== row.ex) ED.groups.push(g = {ex: row.ex, name: row.name, sets: []});
-    g.sets.push({row, kind: kindOf(row), weight: !!row.load || !!(planned(row.ex) || {}).load, gone: false});
+    g.sets.push({row, kind: kindOf(row), weight: !!row.load || !!(planned(row.ex) || {}).load || canLoad({id: row.ex, name: row.name, kind: kindOf(row)}, usesWeights(ss.person)), gone: false});
   }
   if (ss.other) {   // miles are kept in the name, like "Run, 3.1 mi"
     const g = ED.groups[0], m = g.name.match(/^(.*), ([\d.]+) mi$/);

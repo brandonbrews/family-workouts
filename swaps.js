@@ -13,7 +13,10 @@ const MOVES = {
   goblet_squat: {name:'Goblet squat', emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:10, load:true, cue:'Kettlebell at your chest, elbows inside the knees, chest tall.'},
   air_squat:    {name:'Air squats', emoji:'🦵', gear:'', kind:'reps', reps:10, cue:'Two seconds down, one second up. Sit back like into a chair.'},
   wall_sit:     {name:'Wall sit', emoji:'🧱', gear:'', kind:'timed', secs:30, cue:'Back flat on the wall, knees over your ankles.'},
-  split_squat:  {name:'Dumbbell split squat', emoji:'🦵', gear:'Dumbbells', kind:'reps', reps:8, load:true, cue:'Long stance, drop the back knee straight down. Reps are per side.'},
+  db_split_squat: {name:'Dumbbell split squat', emoji:'🦵', gear:'Dumbbells', kind:'reps', reps:8, load:true, cue:'A dumbbell in each hand, arms straight down. Long stance, drop the back knee straight down. Reps are per side.'},
+  kb_split_squat: {name:'Goblet split squat', emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:8, load:true, cue:'Kettlebell at your chest, chest tall. Drop the back knee straight down. Reps are per side.'},
+  bb_split_squat: {name:'Barbell split squat', emoji:'🏋️', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Bar on your upper back. Get your balance before each rep, then drop the back knee straight down. Reps are per side.'},
+  bw_split_squat: {name:'Split squat, no weight', emoji:'🦵', gear:'', kind:'reps', reps:10, cue:'Long stance, drop the back knee straight down. Hold a wall for balance if you need it. Reps are per side.'},
   lunge:        {name:'Lunges', emoji:'🚶', gear:'', kind:'reps', reps:8, cue:'Big step, back knee gently toward the floor. Reps are per leg.'},
   // Hips and hamstrings
   bb_rdl:       {name:'Barbell Romanian deadlift', emoji:'🏋️', gear:'Barbell', kind:'reps', reps:8, load:true, cue:'Soft knees, hips back, bar close to your legs, back flat.'},
@@ -80,8 +83,8 @@ const SWAPS = [
     big:['plank','side_plank','dead_bug','hollow','bike_legs','mountain'], kid:['kid_plank','side_plank','hollow','bike_legs','superman','mountain']},
   {re:/flamingo|statue|balance|freeze/, big:['side_plank','plank'], kid:['flamingo','statue','airplane']},
   {re:/frog|bunny|star jump|\bhops?\b|squat jump|jump squat/, big:['air_squat','goblet_squat','jacks_timed'], kid:['squat_jump','frog','bunny','star_jump','air_squat']},
-  {re:/lunge|split|bulgarian|step.?up/, big:['split_squat','goblet_squat','lunge','air_squat'], kid:['lunge','air_squat','wall_sit','frog']},
-  {re:/squat|wall sit|leg press/, big:['ssb_squat','back_squat','goblet_squat','split_squat','air_squat','wall_sit'], kid:['air_squat','wall_sit','lunge','squat_jump','frog']},
+  {re:/lunge|split|bulgarian|step.?up/, big:['db_split_squat','kb_split_squat','bb_split_squat','bw_split_squat','goblet_squat','lunge','air_squat'], kid:['lunge','air_squat','wall_sit','frog']},
+  {re:/squat|wall sit|leg press/, big:['ssb_squat','back_squat','goblet_squat','db_split_squat','kb_split_squat','air_squat','wall_sit'], kid:['air_squat','wall_sit','lunge','squat_jump','frog']},
   {re:/deadlift|\brdl|hinge|swing|good.?morning|bridge|hip thrust/, big:['bb_rdl','db_rdl','kb_deadlift','kb_swing','glute_bridge'], kid:['glute_bridge','superman','air_squat']},
   {re:/pull.?up|chin.?up|pull.?down|\bhang/, big:['pull_up','inverted_row','db_row','kb_row','dead_hang'], kid:['superman','bear_crawl','crab','kid_plank']},
   {re:/\brow|pull.?apart|face pull/, big:['db_row','kb_row','bb_row','inverted_row'], kid:['superman','crab','kid_plank']},
@@ -90,6 +93,8 @@ const SWAPS = [
   {re:/bike|cycl|\brun|walk|\bjog|jack|jump rope|knees|march|skip|dance|cardio|elliptical/, steady:1,
     big:['bike','walk','jog','march','jacks_timed'], kid:['jacks_timed','knees_timed','skip','dance','star_jump']},
 ];
+// Split squats can always be done with weight, so people who lift get a weight box on them even if their plan doesn't list one.
+const canLoad = (e, lifts) => lifts && !e.load && e.kind === 'reps' && e.id !== 'bw_split_squat' && /split.?squat|bulgarian/i.test(`${e.id} ${e.name}`);
 const swapMove = id => Object.hasOwn(MOVES, id) ? {id, ...MOVES[id]} : null;
 const groupOf = e => { const t = `${e.id} ${e.name}`.toLowerCase().replace(/_/g, ' '); return SWAPS.find(g => g.re.test(t)); };
 

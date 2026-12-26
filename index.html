@@ -82,7 +82,7 @@ function show(){clearInterval(timer);drawSheet();const e=W.ex[i];
  const d=Demos.demoFor(e),pace=d&&!d.hold_only&&!CAM.on?`<button class="sec2" id="pace" onclick="startPace()">▶ Count with me</button>`:'';
  if(e.kind==='reps'){const g=e.load?suggest(e):null;
   A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:'')+
-  `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${was?was.reps:e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" value="${was?was.load||'':g?g.load:''}"></label>`:''}</div>${pace}<button class="pri" onclick="logSet()">Log set</button>`}
+  `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${was?was.reps:e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" placeholder="0" value="${was?was.load||'':g?g.load:''}"></label>`:''}</div>${pace}<button class="pri" onclick="logSet()">Log set</button>`}
  else if(e.kind==='timed'){A.innerHTML=head+`<div class="time" id="t">${fmt(e.secs)}</div><button class="pri" id="go" onclick="runTimer(${e.secs},()=>logSet(${e.secs}))">Start</button><button class="ghost" onclick="logSet(0)">Skip timer, mark done</button>`+(was&&was.secs?`<button class="ghost" onclick="logSet(${was.secs})">Keep my ${fmt(was.secs)} from before</button>`:'')}
  else A.innerHTML=head+`<button class="pri" onclick="logSet()">Did it!</button>`;
  coachShow(e)}
