@@ -123,6 +123,8 @@ const AREAS = {
   hips:         {name:'Hips', re:/lunge|split|bulgarian|step.?up|jump(?!ing jacks)|\bhops?\b|frog|bunny|knees|march|\bjog|\brun|skip|deadlift|\brdl|swing|barbell.*squat|back squat|safety bar|mountain|climber/},
   knees:        {name:'Knees', re:/squat|lunge|split|bulgarian|step.?up|wall sit|leg press|jump|jack|\bhops?\b|frog|bunny|knees|\bknee push|\bjog|\brun|skip|dance|burpee/},
   ankles:       {name:'Ankles', re:/lunge|split|bulgarian|jump|jack|\bhops?\b|frog|bunny|knees|march|\bjog|\brun|walk(?!ing lunge)|skip|dance|calf|flamingo|airplane|balance|burpee|inchworm/},
+  // Feet: impact and long walks, plus anything done up on the toes. Knee push-ups are fine.
+  feet:         {name:'Feet', re:/lunge|split|bulgarian|jump|jack|\bhops?\b|frog|bunny|knees|march|\bjog|\brun|walk|skip|dance|calf|flamingo|airplane|balance|burpee|inchworm|plank|push.?up|mountain|climber|\bbear|carry|farmer/, not:/knee push/},
 };
 // Kept on this device only, one list per person, until someone turns it off. It's never sent to the Sheet.
 const soreAll = () => JSON.parse(localStorage.getItem('wk_sore') || '{}');
