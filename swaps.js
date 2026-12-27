@@ -28,8 +28,8 @@ const MOVES = {
   glute_bridge: {name:'Glute bridges', emoji:'🌉', gear:'', kind:'reps', reps:12, cue:'Feet flat, squeeze your bottom, lift. Hold a second at the top.'},
   // Pushing
   bench_press:  {name:'Barbell bench press', emoji:'🛏️', gear:'Barbell + bench', kind:'reps', reps:8, load:true, cue:'Shoulder blades pinned back, bar to mid-chest, feet planted.'},
-  db_bench:     {name:'Dumbbell bench press', emoji:'💪', gear:'Dumbbells + bench', kind:'reps', reps:10, load:true, cue:'Feet flat, shoulder blades pinched. Lower to your chest, press up.'},
-  db_incline:   {name:'Incline dumbbell press', emoji:'📐', gear:'Dumbbells + bench', kind:'reps', reps:10, load:true, demo:'none', cue:'Bench at a low angle. Lower to your upper chest, press up.'},
+  db_bench:     {name:'Dumbbell bench press', emoji:'💪', gear:'Dumbbells + bench', kind:'reps', reps:10, load:true, cue:'Feet flat, shoulder blades pinched. Lower to your chest, press up. Palms can face each other. Keep your wrists straight.'},
+  db_incline:   {name:'Incline dumbbell press', emoji:'📐', gear:'Dumbbells + bench', kind:'reps', reps:10, load:true, demo:'none', cue:'Bench at a low angle. Lower to your upper chest, press up. Palms can face each other. Keep your wrists straight.'},
   kb_floor:     {name:'Kettlebell floor press', emoji:'🔔', gear:'Kettlebells', kind:'reps', reps:10, load:true, demo:'none', cue:'Lie on the floor, knees bent. Upper arms touch the floor, then press up.'},
   pushup:       {name:'Push-ups', emoji:'⬆️', gear:'', vary:1, kind:'reps', reps:10, cue:'Hands under your shoulders, body straight, eyes on the floor so your neck stays long.'},
   pushup_slow:  {name:'Slow push-ups', emoji:'🐢', gear:'', vary:1, kind:'reps', reps:6, demo:'pushslow', cue:'Three seconds down, one second up. Harder than it sounds, with no extra weight.'},
@@ -112,9 +112,58 @@ const groupOf = e => SWAPS.find(g => g.re.test(textOf(e)));
 const flatPushup = (e, lifts) => lifts && /push.?up/.test(textOf(e)) && /incline|bench/i.test(`${textOf(e)} ${e.cue || ''}`)
   ? {...e, id: 'pushup', name: MOVES.pushup.name, cue: MOVES.pushup.cue, demo: 'pushup'} : e;
 
-// The exercises that could replace number k of this workout, ready to do. Leaves out ones already in it.
-function swapOptions(k){
-  const e = W.ex[k], base = e.was || e, g = groupOf(base); if (!g) return [];
+// ---------- Sore spots: which exercises load which joints ----------
+// Matched on the id and name, so it covers both the plans and the swaps. When in doubt an exercise is listed.
+const AREAS = {
+  wrists:       {name:'Wrists', re:/push.?up|burpee|\bbear|\bcrab|inchworm|mountain|climber|handstand|swing|front squat|bench press|barbell.*press|kettlebell.*press/, not:/dumbbell/},
+  elbows:       {name:'Elbows', re:/push.?up|burpee|press|overhead|\bohp|pull.?up|chin.?up|inverted|\bhang|\bcrab|\bbear|inchworm|curl|tricep|\bdips?\b/},
+  shoulders:    {name:'Shoulders', re:/push.?up|burpee|press|overhead|\bohp|pull.?up|chin.?up|inverted|\bhang|\bcrab|\bbear|inchworm|mountain|climber|side plank|swing|(lateral|front) raise|\bdips?\b/},
+  neck:         {name:'Neck', re:/push.?up|overhead|\bohp|barbell.*squat|back squat|safety bar|swing|hollow|bicycle|bike leg|crunch|sit.?up|superman|shrug|pull.?up|chin.?up|inverted|\bhang|carry|farmer/},
+  'lower back': {name:'Lower back', re:/deadlift|\brdl|swing|good.?morning|barbell.*(squat|row)|back squat|safety bar|bent.?over|hollow|bicycle|bike leg|superman|leg raise|sit.?up|crunch|carry|farmer|inchworm/},
+  hips:         {name:'Hips', re:/lunge|split|bulgarian|step.?up|jump(?!ing jacks)|\bhops?\b|frog|bunny|knees|march|\bjog|\brun|skip|deadlift|\brdl|swing|barbell.*squat|back squat|safety bar|mountain|climber/},
+  knees:        {name:'Knees', re:/squat|lunge|split|bulgarian|step.?up|wall sit|leg press|jump|jack|\bhops?\b|frog|bunny|knees|\bknee push|\bjog|\brun|skip|dance|burpee/},
+  ankles:       {name:'Ankles', re:/lunge|split|bulgarian|jump|jack|\bhops?\b|frog|bunny|knees|march|\bjog|\brun|walk(?!ing lunge)|skip|dance|calf|flamingo|airplane|balance|burpee|inchworm/},
+};
+// Kept on this device only, one list per person, until someone turns it off. It's never sent to the Sheet.
+const soreAll = () => JSON.parse(localStorage.getItem('wk_sore') || '{}');
+const sore = () => (soreAll()[pid] || []).filter(a => Object.hasOwn(AREAS, a));
+const hurts = e => { const t = textOf(e); return sore().filter(a => AREAS[a].re.test(t) && !(AREAS[a].not && AREAS[a].not.test(t))); };
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+// An exercise without the marks this file adds, so the plan's own version can be put back.
+const bare = e => { const {was, auto, skip, keep, cut, ...x} = e; return x; };
+const baseOf = e => bare(e.was || e);
+// When nothing similar is easy on a sore spot, these are offered instead: they work something else.
+const OTHERS = {big:['glute_bridge','dead_bug','plank','side_plank','goblet_squat','db_row','db_bench'], kid:['glute_bridge','kid_plank','superman','hollow','bike_legs','wall_sit','statue']};
+
+// Go through what's left of the workout: swap exercises that load a sore spot for similar ones that don't, or rest them
+// when there's nothing similar. Undoes its own earlier changes, but leaves alone anything the person chose themselves (keep).
+function applySore(){
+  if (s === 1) while (i > 0 && W.ex[i - 1].skip) i--;   // so something rested by a mistaken tap can come back
+  for (let k = W.ex.length - 1; k >= i; k--) {
+    const e = W.ex[k], base = baseOf(e), now = e.auto ? base : e;
+    let to = now;
+    if (!now.keep && hurts(now).length) {
+      const best = swapOptions(k)[0];
+      to = best ? {...best, was: base, auto: 1} : {...base, skip: 1, auto: 1};
+    }
+    if (to.id !== e.id || !!to.skip !== !!e.skip) placeEx(k, to);
+  }
+}
+function toggleSore(a){
+  const all = soreAll(), mine = sore(); all[pid] = mine.includes(a) ? mine.filter(x => x !== a) : mine.concat(a);
+  localStorage.setItem('wk_sore', JSON.stringify(all));
+  const was = W.ex[i], set = s;
+  applySore();
+  if ($('planhead')) { planScreen(); drawSheet(); return; }
+  nextUp(); afterChange(W.ex[i] !== was || s !== set); drawSheet();
+}
+// Step past exercises that are being rested.
+function nextUp(){ while (W.ex[i] && W.ex[i].skip) { i++; s = 1; } }
+
+// The exercises that could replace number k of this workout, ready to do. Leaves out ones already in it and ones that
+// load a sore spot. others: things that work something else, for when nothing similar is left.
+function swapOptions(k, others){
+  const e = W.ex[k], base = baseOf(e), g = others ? OTHERS : groupOf(base); if (!g) return [];
   const plan = days(pid).flatMap(d => d.ex), lifts = plan.some(x => x.load);
   const little = !plan.some(x => x.kind === 'reps');   // the smallest kids' plans have no counted sets, so don't offer any
   const used = W.ex.concat(base), scale = R.people[pid].scale || 1;
@@ -128,16 +177,28 @@ function swapOptions(k){
     if (g.steady && m.kind === 'timed' && base.kind === 'timed') n.secs = base.secs;
     return n;
   }).filter(n => n.vary || n.load || base.load || !Demos.demoFor(n) || Demos.demoFor(n) !== Demos.demoFor(base))   // the same move under another name
-    .filter(n => !(little && n.kind === 'reps') && !(n.most && n.secs > n.most));
+    .filter(n => !hurts(n).length && !(little && n.kind === 'reps') && !(n.most && n.secs > n.most));
 }
 
 // Replace exercise k. Sets already done stay as they are: only the sets that are left change.
 function doSwap(k, id){
   const e = W.ex[k]; if (!e || k < i) return drawSheet();
-  const base = e.was || e, back = id === base.id, pick = back ? base : swapOptions(k).find(x => x.id === id);
-  if (!pick) return drawSheet();
+  const base = baseOf(e), back = id === base.id;
+  const to = back ? base : swapOptions(k).concat(swapOptions(k, 1)).find(x => x.id === id);
+  if (!to) return drawSheet();
   const now = k === i;
-  const n = {...pick, sets: e.sets}; if (!back) n.was = {...base, sets: e.sets};
+  placeEx(k, {...to, ...(back ? {} : {was: base}), keep: 1});
+  closeSheet();
+  if ($('planhead')) planScreen(); else afterChange(now);
+}
+// Redraw what's under the sheet if the exercise that's up now is a different one.
+function afterChange(now){
+  if (!now) return;
+  if ($('nx') && W.ex[i]) $('nx').textContent = nextLine(); else show();   // a rest keeps counting
+}
+function placeEx(k, to){
+  const e = W.ex[k], now = k === i, id = to.id, back = !to.was && !to.skip;
+  const n = {...to, sets: e.sets}; if (to.was) n.was = {...to.was, sets: e.sets};
   // Typed-in numbers and "watched the demo" marks are kept by position, so they move along with the list.
   const moveMarks = (from, by) => {
     const at = q => q < from ? q : q + by;
@@ -152,11 +213,8 @@ function doSwap(k, id){
     W.ex.splice(k, 1, {...e, sets: s - 1, cut: 1}, n); i++; s = 1;
   } else if (now && back && prev && prev.cut && prev.id === id) {   // changed their mind: carry on with the old one
     forget(k); delete W.learned[k]; moveMarks(k + 1, -1);
-    s = prev.sets + 1; i--; W.ex.splice(k - 1, 2, {...prev, sets: prev.sets + e.sets, cut: 0});
+    s = prev.sets + 1; i--; W.ex.splice(k - 1, 2, {...prev, sets: prev.sets + e.sets, cut: 0, keep: to.keep});
   } else { forget(k); delete W.learned[k]; W.ex[k] = n; }
-  closeSheet();
-  if ($('planhead')) planScreen();
-  else if (now) { if ($('nx')) $('nx').textContent = nextLine(); else show(); }   // a rest keeps counting
 }
 const nextLine = () => `Next: ${W.ex[i].name}, set ${s}`;
 
@@ -169,23 +227,26 @@ function exLine(e, noSets){
 function planList(started){
   return `<ol class="plan">` + W.ex.map((e, k) => {
     const past = started && k < i, now = started && k === i;
-    return `<li class="${past ? 'past' : now ? 'now' : ''}"${now ? ' aria-current="step"' : ''}><span class="pe" aria-hidden="true">${past ? '✓' : escH(e.emoji || '💪')}</span>
-      <span class="pt"><b>${escH(e.name)}</b><small>${now ? `Now: set ${s} of ${e.sets} · ` : past ? 'Done · ' : ''}${exLine(e, now)}</small>${e.was ? `<small>Instead of ${escH(e.was.name)}</small>` : ''}</span>
+    return `<li class="${past || e.skip ? 'past' : now ? 'now' : ''}"${now ? ' aria-current="step"' : ''}><span class="pe" aria-hidden="true">${e.skip ? '💤' : past ? '✓' : escH(e.emoji || '💪')}</span>
+      <span class="pt"><b>${escH(e.name)}</b><small>${e.skip ? `Resting today, to spare your ${andList(hurts(e)) || 'sore spot'}` : `${now ? `Now: set ${s} of ${e.sets} · ` : past ? 'Done · ' : ''}${exLine(e, now)}`}</small>${e.was ? `<small>Instead of ${escH(e.was.name)}${e.auto && hurts(e.was).length ? `, to spare your ${andList(hurts(e.was))}` : ''}</small>` : ''}${!past && !e.skip && hurts(e).length ? `<small class="warn">⚠️ Works your ${andList(hurts(e))}</small>` : ''}</span>
       ${past ? '' : `<button class="sw" onclick="swapSheet(${k})" aria-label="Swap ${escH(e.name)}">🔄 Swap</button>`}</li>`;
   }).join('') + `</ol>`;
 }
 // Shown after picking a workout, before it starts.
 function planScreen(){
+  const doing = W.ex.filter(e => !e.skip);
   A.classList.remove('twocol'); A.classList.add('wide');
   A.innerHTML = `<button class="ghost" onclick="pick(pid)">‹ Back</button><h2 id="planhead">${escH(W.name)}</h2>
-    <p class="mute">${W.ex.length} exercises. Swap any you’re not up for today.</p>${planList(false)}<button class="pri startbtn" onclick="begin()">Start workout</button>`;
+    <div class="planintro"><p class="mute">${doing.length} exercise${doing.length === 1 ? '' : 's'}. Swap any you’re not up for today.</p>${soreButton()}</div>${planList(false)}
+    ${doing.length ? '<button class="pri startbtn" onclick="begin()">Start workout</button>' : '<p class="hint">Everything in this workout would bother a sore spot. Swap something in, or pick another day.</p>'}`;
 }
+const soreButton = () => `<button class="sec2 sore" onclick="soreSheet()">🩹 ${sore().length ? `Going easy on your ${andList(sore())}. Change` : 'Anything sore today?'}</button>`;
 function begin(){ A.classList.remove('wide'); scrollTo(0, 0); if (typeof startMusic === 'function') startMusic(); show(); }
 const planButtons = () => `<div class="tools"><button class="ghost" onclick="listSheet()">📋 All exercises</button><button class="ghost" onclick="swapSheet(i,1)">🔄 Swap this</button></div>`;
 
 // ---------- The sheet that opens over a workout ----------
 // It sits on top of the page, so an exercise or rest timer keeps running underneath.
-let SH = null;   // null when closed, else {k: exercise being swapped, or null for the list; direct: opened without the list}
+let SH = null;   // null when closed, else {k: exercise being swapped, or null for the list; direct: opened without the list; sore: picking sore spots}
 function sheet(){
   let d = $('sheet');
   if (!d) { d = document.createElement('dialog'); d.id = 'sheet'; d.setAttribute('aria-labelledby', 'sheethead'); d.addEventListener('close', () => { SH = null; }); document.body.append(d); }
@@ -194,17 +255,25 @@ function sheet(){
 function closeSheet(){ SH = null; const d = $('sheet'); if (d && d.open) d.close(); }
 function listSheet(){ SH = {k: null}; drawSheet(); }
 function swapSheet(k, direct){ SH = {k, direct: direct || !!$('planhead')}; drawSheet(); }
+function soreSheet(){ SH = {k: null, sore: 1}; drawSheet(); }
 function drawSheet(){
   if (!SH) return; const d = sheet();
   if (SH.k !== null && (!W.ex[SH.k] || SH.k < i)) SH = {k: null};   // a timer finished it while the choices were open
-  if (SH.k === null) {
-    d.innerHTML = `<div class="shtop"><h2 id="sheethead">${escH(W.name)}</h2><button class="sec2" onclick="closeSheet()">Close</button></div>${planList(true)}`;
+  if (SH.sore) {
+    const on = sore(), y = d.scrollTop, back = $('planhead') ? 'closeSheet()' : 'listSheet()';
+    d.innerHTML = `<div class="shtop"><h2 id="sheethead">Anything sore?</h2><button class="sec2" onclick="${back}">Done</button></div>
+      <p class="mute">Tap what to go easy on. Exercises that load it get swapped or rested, until you turn it off here.</p>
+      <div class="areas">${Object.entries(AREAS).map(([a, x]) => `<button class="${on.includes(a) ? 'on' : ''}" aria-pressed="${on.includes(a)}" onclick="toggleSore('${a}')">${x.name}</button>`).join('')}</div>
+      <p class="oops">Stop if something hurts sharply. See a doctor about swelling, numbness, or pain that isn’t better in a week or two.</p>`;
+    d.scrollTop = y;
+  } else if (SH.k === null) {
+    d.innerHTML = `<div class="shtop"><h2 id="sheethead">${escH(W.name)}</h2><button class="sec2" onclick="closeSheet()">Close</button></div>${soreButton()}${planList(true)}`;
   } else {
-    const k = SH.k, e = W.ex[k], opts = swapOptions(k), left = k === i && s > 1;
+    const k = SH.k, e = W.ex[k], base = baseOf(e), near = swapOptions(k), other = !near.length && sore().length, opts = other ? swapOptions(k, 1) : near, own = e.was || e.skip, left = k === i && s > 1;
     const row = (o, note) => `<button class="opt" onclick="doSwap(${k},'${escH(o.id)}')"><span class="pe" aria-hidden="true">${escH(o.emoji || '💪')}</span><span class="pt"><b>${escH(o.name)}</b><small>${exLine({...o, sets: left ? e.sets - s + 1 : e.sets})}</small></span><em>${note}</em></button>`;
     d.innerHTML = `<div class="shtop"><h2 id="sheethead">Swap ${escH(e.name)}</h2><button class="sec2" onclick="${SH.direct ? 'closeSheet()' : 'listSheet()'}">${SH.direct ? 'Keep it' : '‹ List'}</button></div>
-      <p class="mute">${!opts.length && !e.was ? 'There’s no close match for this one yet.' : `These do a similar job. ${left ? 'The sets you’ve done stay logged. ' : ''}Next time your plan goes back to normal.`}</p>
-      <div class="opts">${e.was ? row(e.was, 'Your plan') : ''}${opts.map(o => row(o, o.gear || 'No equipment')).join('')}</div>`;
+      <p class="mute">${!opts.length && !own ? 'There’s no close match for this one yet.' : `${other ? `Nothing similar is easy on your ${andList(sore())}. These work something else. ` : 'These do a similar job. '}${left ? 'The sets you’ve done stay logged. ' : ''}Next time your plan goes back to normal.`}</p>
+      <div class="opts">${own ? row({...base, sets: e.sets}, hurts(base).length ? `Works your ${andList(hurts(base))}` : 'Your plan') : ''}${opts.map(o => row(o, o.gear || 'No equipment')).join('')}</div>`;
   }
   if (!d.open) d.showModal();
 }

@@ -76,11 +76,12 @@ function pick(id,synced){pid=id;onHome=false;A.classList.remove('wide');const D=
  `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`+
  `<button class="day" onclick="past()">✏️ Past workouts<br><small class="mute">Fix or delete one you already did</small></button>`+weightsButton(id);
  if(!synced)syncHistory(id).then(r=>{if(r==='changed'&&pid===id&&$('pickhead'))pick(id,1)})}
-function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};planScreen();scrollTo(0,0)}
+function start(k){W=days(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};applySore();planScreen();scrollTo(0,0)}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
  const hit=last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
-function show(){clearInterval(timer);drawSheet();const e=W.ex[i];
+function show(){clearInterval(timer);nextUp();if(!W.ex[i]&&!W.rows.length&&!W.saved){i=0;s=1;return planScreen()}   // everything is being rested
+ drawSheet();const e=W.ex[i];
  if(!e)return done();const was=W.redo[i+':'+s];
  if(s===1&&!W.learned[i]&&needsLearn(e)){W.learned[i]=1;return learn(e)}
  const dots=Array.from({length:e.sets},(_,k)=>`<i class="${k<s?'on':''}"></i>`).join('');
@@ -108,7 +109,7 @@ function runTimer(n,cb){clearInterval(timer);unlock();$('go').style.display='non
 function logSet(secs){clearInterval(timer);unlock();const e=W.ex[i];const r=$('r'),w=$('w');
  const row={date:today(),person:pid,workout:W.name,ex:e.id,name:e.name,set:s,reps:r?+r.value:0,load:w?+w.value||0:0,secs:secs||0,goal:e.kind==='reps'?e.reps:e.kind==='timed'?e.secs:0,sid:W.sid};
  if(!W.saved){const L=ld('log');L.push(row);sv('log',L)}W.rows.push(row);W.pos.push([i,s]);
- if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;const nx=W.ex[i];nx?rest(e.rest||0):show()}}
+ if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;nextUp();const nx=W.ex[i];nx?rest(e.rest||0):show()}}
 function rest(n){clearInterval(timer);if(!n)return show();let t=n;
  A.innerHTML=musicBar()+`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center" id="nx">${nextLine()}</p><button class="pri" onclick="show()">Skip rest</button><div style="text-align:center">${backButton()}<button class="ghost" onclick="listSheet()">📋 All exercises</button></div>`;drawSheet();
  timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){ding('rest');show()}},1000)}

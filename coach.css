@@ -63,3 +63,7 @@ input.small,.edset input{font-size:1.2rem;padding:.45rem;min-height:2.9rem}
 #sheet{width:min(56rem,96vw);max-height:92vh;border:0;border-radius:1.1rem;padding:1rem;background:var(--bg);color:var(--ink);overflow:auto}
 #sheet::backdrop{background:rgba(29,21,48,.6)}
 .shtop{display:flex;justify-content:space-between;align-items:center;gap:.8rem}.shtop h2{margin:0}.shtop .sec2{width:auto;flex:none;margin:0;min-height:2.75rem}
+.sore{margin:.2rem 0 .3rem;text-align:left}.pt small.warn{color:#9A4A00;font-weight:700}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem;margin:.8rem 0}
+.areas button{background:var(--card);border:2px solid #E4DEF0;color:var(--ink);min-height:3.4rem}.areas button.on{background:var(--pu);border-color:var(--pu);color:#fff}
+@media(min-width:900px) and (orientation:landscape){.planintro{display:flex;justify-content:space-between;align-items:center;gap:1rem}.planintro .sore{width:auto;margin:0}}
