@@ -192,8 +192,57 @@ D.invrow = {kf:[{hip:[48.4,84.4],torso:-172,tilt:0,lN:{t:[88,90]},lF:{t:[88,90]}
   steps:['Lock the bar in the rack at waist height and lie under it.','Hold the bar, body straight from your head to your heels.','Pull your chest to the bar, then lower slowly.'],
   oops:'Don’t let your hips sag. Keep your head in line with your body.'};
 
+// Moves that take turns in the kids' plans (variety.js).
+const LUNGE_LOW = o(STAND,{hip:[50,72],lN:{t:[70,92]},lF:{t:[30,90]}});
+D.squatreach = {...D.squat, kf:[o(STAND,{aN:{a:[-88,-90]},aF:{a:[-92,-90]}}), SQUAT], say:['Down slowly…','Up and reach!'],
+  steps:['Stand tall and reach for the ceiling.','Sit back into a slow squat, arms out in front.','Stand up tall and reach high again.']};
+D.widesquat = {...D.squat, view:'front', track:'', kf:[o(FRONT,{lN:{t:[32,92],b:-1},lF:{t:[68,92],b:1},hip:[50,56]}), o(FRONT,{lN:{t:[32,92],b:-1},lF:{t:[68,92],b:1},hip:[50,72]})],
+  steps:['Feet wide, toes pointing out a little.','Sit straight down slowly. Knees go the same way as your toes.','Push the floor away and stand tall.'],
+  oops:'Don’t let your knees cave in toward each other.'};
+D.goblet = {...D.squat, props:{db:1}, kf:[o(STAND,{aN:{a:[70,-60]},aF:{a:[70,-60]}}), o(SQUAT,{aN:{a:[80,-50]},aF:{a:[80,-50]}})],
+  steps:['Hug the weight to your chest with both hands.','Sit back like into a chair. Count 2 on the way down.','Chest tall, then push the floor away and stand up.']};
+const BACK = o(STAND,{hip:[42,72],lN:{t:[54,92]},lF:{t:[22,90]}});
+D.backlunge = {...D.lunge, kf:[STAND, BACK, STAND, o(BACK,{lN:BACK.lF,lF:BACK.lN})],
+  t:[1.5,0.9,1.5,0.9], say:['Step back…','Up!','Other leg…','Up!'], hold:[0.3,0.3,0.3,0.3],
+  steps:['Stand tall.','Step one foot back and lower your knee slowly toward the floor.','Push through your front foot to stand up. Switch legs.'],
+  oops:'Keep your chest tall. Don’t bang your knee on the floor.'};
+D.sidelunge = {kf:[FRONT, o(FRONT,{hip:[36,66],lN:{t:[28,92],b:-1},lF:{t:[70,92],b:1}}), FRONT, o(FRONT,{hip:[64,66],lN:{t:[30,92],b:-1},lF:{t:[72,92],b:1}})],
+  t:[1.3,0.9,1.3,0.9], say:['Step to the side…','Push back','Other side…','Push back'], hold:[0.2,0.3,0.2,0.3], view:'front',
+  steps:['Stand tall, feet together.','Take a big step to the side and bend that knee. The other leg stays straight.','Push back to the middle, then go the other way.'],
+  oops:'Keep both feet flat and your chest up.'};
+D.lungehold = {...D.lunge, kf:[LUNGE_LOW, o(LUNGE_LOW,{hip:[50,71.4]})], t:[1.5,1.5], say:['Hold it…','Breathe…'], track:'', hold_only:1,
+  steps:['Take a big step forward.','Lower your back knee until it’s just off the floor.','Freeze there, chest tall, and breathe.']};
+D.chairhold = {...D.wallsit, kf:[SQUAT, o(SQUAT,{hip:[36,69.4]})], props:{}, track:'',
+  steps:['Feet shoulder-width apart, arms out in front.','Sit back like there’s a chair behind you.','Hold it there and breathe.'], oops:'Heels stay on the floor. Chest up.'};
+D.skater = {kf:[o(FRONT,{hip:[34,56],lN:{t:[32,92]},lF:{t:[52,84]},aN:{a:[130,110]},aF:{a:[40,60]}}), o(FRONT,{hip:[50,50],lN:{t:[40,86]},lF:{t:[60,86]},aN:{a:[120,110]},aF:{a:[60,70]}}),
+                o(FRONT,{hip:[66,56],lN:{t:[48,84]},lF:{t:[68,92]},aN:{a:[140,120]},aF:{a:[50,70]}}), o(FRONT,{hip:[50,50],lN:{t:[40,86]},lF:{t:[60,86]},aN:{a:[120,110]},aF:{a:[60,70]}})],
+  t:[0.35,0.35,0.35,0.35], say:['Hop!','','Hop!',''], hold:[0.8,0,0.8,0], view:'front',
+  steps:['Stand on one foot, knee a little bent.','Hop sideways and land on the other foot.','Hold your balance for a second, then hop back.'],
+  oops:'Land soft and quiet. Don’t rush to the next hop.'};
+D.shouldertap = {...D.pushup, kf:[PUSH_UP, o(PUSH_UP,{aN:{t:[73,68]}}), PUSH_UP, o(PUSH_UP,{aF:{t:[73,68]}})], t:[0.6,0.6,0.6,0.6], say:['Tap…','Down','Other hand…','Down'], hold:[0.2,0.3,0.2,0.3], track:'',
+  steps:['Start in a high plank, hands under your shoulders.','Lift one hand and tap your other shoulder.','Put it down, then switch. Hips stay still.'], oops:'Don’t rock side to side. Feet a bit wider helps.'};
+D.bearhold = {...D.bear, kf:[{hip:[42,68],torso:0,tilt:20,lN:{t:[36,91]},lF:{t:[38,91]},aN:{t:[70,92]},aF:{t:[68,92]}}, {hip:[42,67.4],torso:0,tilt:20,lN:{t:[36,91]},lF:{t:[38,91]},aN:{t:[70,92]},aF:{t:[68,92]}}],
+  t:[1.5,1.5], say:['Hold it…','Breathe…'], hold_only:1, steps:['Hands under your shoulders, knees under your hips.','Lift your knees just off the floor.','Back flat like a table. Hold and breathe.']};
+const KNEEL = {hip:[40,73],torso:-10,tilt:12,lN:{a:[90,180]},lF:{a:[90,180]},aN:{t:[68,93]},aF:{t:[67,93]}};
+D.birddog = {kf:[KNEEL, o(KNEEL,{lF:{a:[178,178]},aN:{a:[-8,-8]}}), KNEEL, o(KNEEL,{lN:{a:[178,178]},aF:{a:[-8,-8]}})], t:[1,1,1,1], say:['Reach long…','Back','Other side…','Back'], hold:[0.2,1,0.2,1], view:'side',
+  steps:['Start on your hands and knees.','Reach one arm forward and the opposite leg back.','Hold a second, then switch sides.'], oops:'Don’t twist. Your back stays flat like a table.'};
+D.swimmer = {...D.superman, kf:[o(D.superman.kf[1],{aN:{a:[-22,-22]},aF:{a:[-6,-6]},lN:{t:[7,86]},lF:{t:[7,78]}}), o(D.superman.kf[1],{aN:{a:[-6,-6]},aF:{a:[-22,-22]},lN:{t:[7,78]},lF:{t:[7,86]}})],
+  t:[0.6,0.6], say:['Swim…','Swim…'], hold:[0,0], hold_only:1, steps:['Lie on your tummy, arms out in front.','Lift your arms, chest and legs a little.','Flutter your arms and legs slowly, like swimming.']};
+const DEADBUG = {hip:[56,89],torso:180,tilt:0,lN:{a:[-88,0]},lF:{a:[-92,0]},aN:{a:[-90,-90]},aF:{a:[-88,-90]}};
+D.deadbug = {kf:[DEADBUG, o(DEADBUG,{lF:{a:[-12,-8]},aN:{a:[-168,-172]}}), DEADBUG, o(DEADBUG,{lN:{a:[-12,-8]},aF:{a:[-168,-172]}})], t:[1.5,1,1.5,1], say:['Reach slowly…','Back','Other side…','Back'], hold:[0.2,0.4,0.2,0.4], view:'side',
+  steps:['Lie on your back, arms up, knees bent over your hips.','Slowly reach one arm back and the opposite leg out.','Bring them back, then switch sides.'], oops:'Keep your lower back pressed into the floor.'};
+D.boat = {kf:[{hip:[46,88],torso:-118,tilt:8,lN:{a:[-38,-8]},lF:{a:[-36,-8]},aN:{a:[-5,-5]},aF:{a:[-3,-3]}}, {hip:[46,88],torso:-117,tilt:8,lN:{a:[-39,-9]},lF:{a:[-37,-9]},aN:{a:[-6,-6]},aF:{a:[-4,-4]}}],
+  t:[1.5,1.5], say:['Hold it…','Breathe…'], view:'side', hold_only:1, steps:['Sit with your knees bent.','Lean back a little and lift your feet off the floor.','Reach your arms forward. Back straight, and hold.'], oops:'Don’t round your back. Put your toes down if you need to.'};
+const BRIDGE_UP = D.bridge.kf[1];
+D.bridgemarch = {...D.bridge, kf:[BRIDGE_UP, o(BRIDGE_UP,{lN:{a:[-75,20]}})], t:[0.8,1], say:['Lift one foot…','Down slowly…'], hold:[0.3,0.8], track:'',
+  steps:['Lie on your back, knees bent, and lift your hips up.','Keep your hips high and level while you lift one foot.','Lower it slowly, then do the other side.'], oops:'Don’t let your hips drop or tip.'};
+D.crabtouch = {...D.crab, kf:[D.crab.kf[0], o(D.crab.kf[0],{lN:{t:[70,52]},aF:{t:[64,54]}}), D.crab.kf[0], o(D.crab.kf[0],{lF:{t:[70,52]},aN:{t:[64,54]}})], t:[0.6,0.6,0.6,0.6], say:['Tap!','Down','Other side','Down'], hold:[0.2,0.3,0.2,0.3],
+  steps:['Sit down, hands on the floor behind you.','Lift your bottom up off the floor.','Kick one foot up and tap it with the opposite hand. Switch.']};
+D.carry = {kf:[o(STAND,{lN:{t:[60,92]},lF:{t:[40,90]},aN:{a:[90,90]}}), o(STAND,{lN:{t:[40,90]},lF:{t:[60,92]},aN:{a:[90,90]}})], t:[0.8,0.8], say:['Slow step…','Slow step…'], hold:[0.1,0.1], props:{db1:1}, view:'side',
+  steps:['Pick the weight up with a flat back and bent knees.','Hold it at your side like a suitcase.','Walk tall with slow steps, then put it down gently.'], oops:'Don’t lean to the side.'};
+
 // Which demo fits an exercise: its "demo" field if set, else words in its id and name.
-const RULES = [[/crab/,'crab'],[/bicycle|bike.?leg/,'bicycle'],[/bike|cycling|recumbent/,'bike'],[/wall.?sit/,'wallsit'],[/squat.?jump|jump.?squat/,'squatjump'],[/split|bulgarian/,'splitsquat'],[/squat/,'squat'],
+const RULES = [[/dead.?bug/,'deadbug'],[/crab/,'crab'],[/bicycle|bike.?leg/,'bicycle'],[/bike|cycling|recumbent/,'bike'],[/wall.?sit/,'wallsit'],[/squat.?jump|jump.?squat/,'squatjump'],[/split|bulgarian/,'splitsquat'],[/squat/,'squat'],
   [/push.?up/,'pushup'],[/side.?plank/,'sideplank'],[/plank/,'plank'],[/lunge/,'lunge'],[/superman/,'superman'],[/bear/,'bear'],
   [/mountain|climber/,'climber'],[/hollow/,'hollow'],[/jack|star.?jump/,'jacks'],[/high.?knee|skip|march/,'highknees'],[/bridge|hip.?thrust/,'bridge'],
   [/hang/,'hang'],[/deadlift|rdl|hinge|swing|good.?morning/,'hinge'],[/barbell.*row|bent.?over.?row/,'bbrow'],[/row/,'row'],[/bench|incline|chest.?press/,'bench'],[/press|ohp/,'ohp']];
@@ -245,7 +294,7 @@ function drawFigure(ctx, w, h, d, p, col){
   line([J.hip, J.sh], col.main, 7);
   line([J.hipN, J.kN, J.aN], col.main, 6); if (!front && !pr.nofloor) line([J.aN, foot(J.kN, J.aN)], col.main, 5);
   line([J.shN, J.eN, J.wN], col.main, 5);
-  if (pr.db) for (const wr of [J.wN, J.wF]) line([add(wr,[-1,0],4), add(wr,[1,0],4)], col.prop, 4.5);
+  if (pr.db || pr.db1) for (const wr of pr.db1 ? [J.wN] : [J.wN, J.wF]) line([add(wr,[-1,0],4), add(wr,[1,0],4)], col.prop, 4.5);
   const [hx, hy] = P(J.head); ctx.fillStyle = col.main; ctx.beginPath(); ctx.arc(hx, hy, 6.5*s, 0, 7); ctx.fill();
 }
 

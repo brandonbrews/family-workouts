@@ -79,7 +79,7 @@ function pick(id,synced){pid=id;onHome=false;A.classList.remove('wide');const D=
 function start(k){W=nextDays(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId();W.pos=[];W.redo={};applySore();planScreen();scrollTo(0,0)}
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
- const hit=last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
+ const hit=!e.hold&&last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
 function show(){clearInterval(timer);nextUp();if(!W.ex[i]&&!W.rows.length&&!W.saved){i=0;s=1;return planScreen()}   // everything is being rested
  drawSheet();const e=W.ex[i];
  if(!e)return done();const was=W.redo[i+':'+s];
@@ -88,7 +88,7 @@ function show(){clearInterval(timer);nextUp();if(!W.ex[i]&&!W.rows.length&&!W.sa
  const head=`<div class="bar"><button class="ghost" onclick="quit()">‹ Quit</button>${backButton()}</div>${musicBar()}<p class="mute">${W.name} · ${e.warm?'warm-up':'exercise '+(i+1)+' of '+W.ex.length}</p><h2 style="text-align:center">${e.name}</h2>${stageHTML(e)}<div class="dots">${dots}</div><p class="mute" style="text-align:center">Set ${s} of ${e.sets}</p><div class="cue">${e.cue||''}</div>${coachButtons(e)}${planButtons()}`;
  const d=Demos.demoFor(e),pace=d&&!d.hold_only&&!CAM.on?`<button class="sec2" id="pace" onclick="startPace()">▶ Count with me</button>`:'';
  if(e.kind==='reps'){const g=e.load?suggest(e):null;
-  A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:e.mix&&e.load?'<p class="hint">First time for this one. Start light: the last 2 reps should feel hard but clean.</p>':'')+stepHint(e)+
+  A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:firstTime(e))+lightNote(e)+stepHint(e)+
   `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${was?was.reps:e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" placeholder="0" value="${was?was.load||'':g?g.load:''}"></label>`:''}</div>${pace}<button class="pri" onclick="logSet()">Log set</button>`}
  else if(e.kind==='timed'){A.innerHTML=head+stepHint(e)+`<div class="time" id="t">${fmt(e.secs)}</div><button class="pri" id="go" onclick="runTimer(${e.secs},()=>logSet(${e.secs}))">Start</button><button class="ghost" onclick="logSet(0)">Skip timer, mark done</button>`+(was&&was.secs?`<button class="ghost" onclick="logSet(${was.secs})">Keep my ${fmt(was.secs)} from before</button>`:'')}
  else A.innerHTML=head+`<button class="pri" onclick="logSet()">Did it!</button>`;

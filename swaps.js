@@ -5,12 +5,12 @@
 // that was really done, so "last time" weights and the charts stay right.
 
 // What can be swapped in. gear: what it needs. own: keep its own rep count even in place of another weighted lift.
-// like: a more demanding move, so people who lift only see it if their own plan already has one like this.
+// like: a more demanding move, so people who lift only see it if their own plan already has one like this, or they have "full" (variety.js).
 // vary: a variation, so it's offered even though the figure looks the same. most: the longest it makes sense to do in one go (seconds). demo: 'none' where no moving figure matches.
 const MOVES = {
   // Legs
   ssb_squat:    {name:'Safety bar squat', emoji:'🏋️', gear:'Safety bar + rack', kind:'reps', reps:8, load:true, cue:'Brace, sit down between your heels, drive up. Set the rack’s safety arms first.'},
-  back_squat:   {name:'Barbell back squat', like:/barbell.*squat|back squat/, emoji:'🏋️', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Bar on your upper back, chest tall, knees out. Set the rack’s safety arms first.'},
+  back_squat:   {name:'Barbell back squat', like:/barbell.*squat|back squat/, emoji:'🏋️', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Bar on your upper back muscles, not on your neck. Chest tall, knees out. Set the rack’s safety arms first.'},
   goblet_squat: {name:'Goblet squat', emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:10, load:true, cue:'Kettlebell at your chest, elbows inside the knees, chest tall.'},
   air_squat:    {name:'Air squats', emoji:'🦵', gear:'', kind:'reps', reps:10, cue:'Two seconds down, one second up. Sit back like into a chair.'},
   wall_sit:     {name:'Wall sit', emoji:'🧱', gear:'', kind:'timed', secs:30, cue:'Back flat on the wall, knees over your ankles.'},
@@ -25,7 +25,7 @@ const MOVES = {
   trap_deadlift: {name:'Trap bar deadlift', emoji:'🏋️', gear:'Trap bar', kind:'reps', reps:8, load:true, cue:'Stand in the middle, handles at your sides. Chest up, push the floor away, stand tall.'},
   kb_deadlift:  {name:'Kettlebell deadlift', emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:10, load:true, demo:'hinge', cue:'Bell between your feet. Hips back, flat back, stand up tall.'},
   kb_swing:     {name:'Kettlebell swing', like:/swing/, emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:15, own:1, load:true, demo:'none', cue:'Hinge, don’t squat. Snap your hips; your arms just guide the bell.'},
-  single_bridge: {name:'One-leg glute bridge', emoji:'🌉', gear:'', kind:'reps', reps:8, vary:1, demo:'none', cue:'One foot flat, the other knee pulled in. Lift with one leg and keep your hips level. Reps are per side.'},
+  single_bridge: {name:'One-leg glute bridge', emoji:'🌉', gear:'', kind:'reps', reps:8, vary:1, demo:'bridgemarch', cue:'One foot flat, the other knee pulled in. Lift with one leg and keep your hips level. Reps are per side.'},
   glute_bridge: {name:'Glute bridges', emoji:'🌉', gear:'', kind:'reps', reps:12, cue:'Feet flat, squeeze your bottom, lift. Hold a second at the top.'},
   // Pushing
   bench_press:  {name:'Barbell bench press', emoji:'🛏️', gear:'Barbell + bench', kind:'reps', reps:8, load:true, cue:'Shoulder blades pinned back, bar to mid-chest, feet planted.'},
@@ -41,7 +41,7 @@ const MOVES = {
   kid_wide:     {name:'Wide push-ups', emoji:'↔️', gear:'', vary:1, kind:'reps', reps:5, demo:'pushup', cue:'Hands a bit wider than your shoulders, body straight like a board.'},
   kid_knee:     {name:'Knee push-ups', emoji:'🦵', gear:'', vary:1, kind:'reps', reps:8, demo:'pushknee', cue:'Knees on the floor, straight from your head to your knees.'},
   kid_pushup:   {name:'Push-ups', emoji:'⬆️', gear:'', kind:'reps', reps:6, cue:'Straight body like a plank. Knees down is fine.'},
-  bb_ohp:       {name:'Barbell overhead press', like:/overhead|\bohp/, emoji:'🙌', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Ribs down, bar close to your face, press straight up.'},
+  bb_ohp:       {name:'Barbell overhead press', like:/overhead|\bohp/, emoji:'🙌', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Ribs down, bar close to your face, press straight up. Look straight ahead.'},
   db_ohp:       {name:'Dumbbell overhead press', like:/overhead|\bohp/, emoji:'🙌', gear:'Dumbbells', kind:'reps', reps:10, load:true, cue:'Ribs down, press straight up, don’t arch your back.'},
   kb_ohp:       {name:'Kettlebell overhead press', like:/overhead|\bohp/, emoji:'🔔', gear:'Kettlebells', kind:'reps', reps:8, load:true, cue:'Ribs down, press straight up, biceps by your ear.'},
   pike_pushup:  {name:'Pike push-ups', like:/overhead|\bohp/, emoji:'🔺', gear:'', kind:'reps', reps:6, demo:'none', cue:'Hips high like an upside-down V. Lower the top of your head toward the floor.'},
@@ -61,13 +61,41 @@ const MOVES = {
   plank:        {name:'Plank', emoji:'🧱', gear:'', kind:'timed', secs:30, cue:'Forearms down, one straight line, squeeze your bottom.'},
   kid_plank:    {name:'Plank', emoji:'🧱', gear:'', kind:'timed', secs:20, cue:'Straight like a board from head to heels.'},
   side_plank:   {name:'Side plank', emoji:'📐', gear:'', kind:'timed', secs:20, cue:'Elbow under your shoulder, hips up. Switch sides between sets.'},
-  dead_bug:     {name:'Dead bug', emoji:'🪲', gear:'', kind:'reps', reps:8, demo:'none', cue:'On your back. Reach one arm and the opposite leg away, lower back pressed down. Reps are per side.'},
+  dead_bug:     {name:'Dead bug', emoji:'🪲', gear:'', kind:'reps', reps:8, demo:'deadbug', cue:'On your back. Reach one arm and the opposite leg away, lower back pressed down. Reps are per side.'},
   hollow:       {name:'Hollow hold', like:/hollow/, emoji:'🍌', gear:'', kind:'timed', secs:20, cue:'Lower back pressed into the floor, shoulders and legs just off it.'},
   mountain:     {name:'Slow mountain climbers', emoji:'⛰️', gear:'', kind:'reps', reps:12, cue:'High plank, one knee in at a time, hips low.'},
   bike_legs:    {name:'Bicycle legs', like:/bicycle/, emoji:'🚲', gear:'', kind:'timed', secs:20, demo:'bicycle', cue:'On your back, pedal your legs slowly in the air.'},
   superman:     {name:'Supermans', emoji:'🦸', gear:'', kind:'reps', reps:8, cue:'On your tummy, lift arms, chest and legs. Hold a second.'},
   farmer_carry: {name:'Farmer’s carry', emoji:'🧳', gear:'Kettlebells', kind:'timed', secs:30, demo:'none', cue:'A heavy bell in each hand. Walk tall, slow steps.'},
   suitcase:     {name:'Suitcase carry', emoji:'💼', gear:'Kettlebell', kind:'timed', secs:30, demo:'none', cue:'One bell, one side. Don’t lean. Switch hands halfway.'},
+  // Variety for the kids' plans (variety.js)
+  wide_squat:   {name:'Wide squats', emoji:'🤠', gear:'', kind:'reps', reps:10, vary:1, demo:'widesquat', cue:'Feet wide like a cowboy, toes out a little. Knees point the same way as your toes.'},
+  squat_reach:  {name:'Squat and reach', emoji:'🙆', gear:'', kind:'reps', reps:10, vary:1, demo:'squatreach', cue:'Slow squat down, then stand up tall and reach for the ceiling.'},
+  back_lunge:   {name:'Backward lunges', emoji:'🔙', gear:'', kind:'reps', reps:6, vary:1, demo:'backlunge', cue:'Step back, knee gently toward the floor, then step up again. Reps are per leg.'},
+  side_lunge:   {name:'Side lunges', emoji:'↔️', gear:'', kind:'reps', reps:6, vary:1, demo:'sidelunge', cue:'Big step to the side, bend that knee, other leg straight. Reps are per leg.'},
+  lunge_hold:   {name:'Lunge hold', emoji:'🗿', gear:'', kind:'timed', secs:15, vary:1, demo:'lungehold', cue:'Low lunge, chest tall, and freeze. Switch legs on the next set.'},
+  chair_hold:   {name:'Invisible chair', emoji:'🪑', gear:'', kind:'timed', secs:15, vary:1, demo:'chairhold', cue:'Sit back like there’s a chair behind you, arms out in front. Hold it!'},
+  skater:       {name:'Skater hops', emoji:'⛸️', gear:'', kind:'reps', reps:10, vary:1, demo:'skater', cue:'Hop side to side, one foot at a time. Land soft and stick it before the next hop.'},
+  shoulder_tap: {name:'Plank shoulder taps', emoji:'👏', gear:'', kind:'reps', reps:10, vary:1, demo:'shouldertap', cue:'High plank. Tap one shoulder, then the other. Keep your hips still like a table.'},
+  bear_hold:    {name:'Bear hold', emoji:'🐻', gear:'', kind:'timed', secs:15, vary:1, demo:'bearhold', cue:'Hands and toes on the floor, knees just off it, back flat. Hold and breathe.'},
+  bird_dog:     {name:'Bird dogs', emoji:'🐕', gear:'', kind:'reps', reps:8, vary:1, demo:'birddog', cue:'On hands and knees. Reach one arm and the opposite leg out long, hold a second, then switch.'},
+  swimmer:      {name:'Swimmers', emoji:'🏊', gear:'', kind:'timed', secs:20, vary:1, demo:'swimmer', cue:'On your tummy, lift up and flutter your arms and legs slowly. Look at the floor.'},
+  boat:         {name:'Boat hold', emoji:'⛵', gear:'', kind:'timed', secs:15, vary:1, demo:'boat', cue:'Sit, lean back a little, lift your feet. Back straight. Bend your knees if it’s hard.'},
+  bridge_march: {name:'Bridge marches', emoji:'🌉', gear:'', kind:'reps', reps:8, vary:1, demo:'bridgemarch', cue:'Hold your hips up high and lift one foot at a time, slowly.'},
+  spider:       {name:'Spider crawl across the room', emoji:'🕷️', gear:'', kind:'done', vary:1, demo:'bear', cue:'Crawl low with your knees out wide to the sides. Sneaky and slow.'},
+  crab_touch:   {name:'10 crab toe touches', emoji:'🦀', gear:'', kind:'done', vary:1, demo:'crabtouch', cue:'Crab position, bottom up. Kick one foot up and tap it with the opposite hand.'},
+  gallop:       {name:'Gallop around the house', emoji:'🐴', gear:'', kind:'done', vary:1, demo:'none', cue:'Gallop like a horse. Switch your front foot halfway.'},
+  kangaroo:     {name:'10 kangaroo hops', emoji:'🦘', gear:'', kind:'done', vary:1, demo:'none', cue:'Feet together, big bouncy hops. Land soft and quiet.'},
+  rocket:       {name:'5 rocket jumps', emoji:'🚀', gear:'', kind:'done', vary:1, demo:'none', cue:'Crouch down small, count 3, 2, 1, and blast off! Land softly.'},
+  tiptoe:       {name:'Tiptoe giraffe stand', emoji:'🦒', gear:'', kind:'timed', secs:10, vary:1, demo:'none', cue:'Up on your tippy toes, reach up tall like a giraffe.'},
+  elephant:     {name:'Elephant walk', emoji:'🐘', gear:'', kind:'done', vary:1, demo:'none', cue:'Bend over, swing your arm like a trunk, and stomp across the room.'},
+  duck:         {name:'Duck walk', emoji:'🦆', gear:'', kind:'done', vary:1, demo:'none', cue:'Squat down low and waddle across the room. Quack!'},
+  freeze_dance: {name:'Freeze dance', emoji:'🕺', gear:'', kind:'done', vary:1, demo:'none', cue:'One song. When a grown-up stops the music, freeze!'},
+  // Light weights for the older kids, only with a grown-up there (variety.js). hold: never suggests adding weight.
+  kid_goblet:   {name:'Goblet squat, light', emoji:'🔔', gear:'Light dumbbell', kind:'reps', reps:10, load:true, hold:1, vary:1, demo:'goblet', cue:'Hug the weight to your chest with both hands. Sit down slowly, chest tall, then stand up.'},
+  kid_deadlift: {name:'Deadlift, light', emoji:'🏋️', gear:'Light kettlebell', kind:'reps', reps:10, load:true, hold:1, vary:1, demo:'hinge', cue:'Weight between your feet. Push your hips back, flat back, then stand up tall. No swinging.'},
+  kid_row:      {name:'One-arm row, light', emoji:'🚣', gear:'Light dumbbell', kind:'reps', reps:10, load:true, hold:1, vary:1, demo:'row', cue:'One hand on the bench, flat back. Pull your elbow to your hip, lower slowly. Reps are per side.'},
+  kid_carry:    {name:'Suitcase walk, light', emoji:'🧳', gear:'Light dumbbell', kind:'reps', reps:10, load:true, hold:1, vary:1, demo:'carry', cue:'Hold the weight at one side like a suitcase and walk tall, 10 slow steps. Switch hands on the next set.'},
   // Cardio
   bike:         {name:'Recumbent bike', emoji:'🚴', gear:'Exercise bike', kind:'timed', secs:300, demo:'bike', cue:'Back against the seat, smooth steady pedaling. You should be able to talk.'},
   walk:         {name:'Brisk walk', emoji:'🚶', gear:'', kind:'timed', secs:300, demo:'none', cue:'Quick steps, swing your arms. You should be able to talk.'},
@@ -121,11 +149,11 @@ const flatPushup = (e, lifts) => lifts && /push.?up/.test(textOf(e)) && /incline
 // ---------- Sore spots: which exercises load which joints ----------
 // Matched on the id and name, so it covers both the plans and the swaps. When in doubt an exercise is listed.
 const AREAS = {
-  wrists:       {name:'Wrists', re:/push.?up|burpee|\bbear|\bcrab|inchworm|mountain|climber|handstand|swing|front squat|bench press|barbell.*press|kettlebell.*press/, not:/dumbbell/},
+  wrists:       {name:'Wrists', re:/push.?up|burpee|\bbear|\bcrab|spider|shoulder tap|bird dog|inchworm|mountain|climber|handstand|swing|front squat|bench press|barbell.*press|kettlebell.*press/, not:/dumbbell/},
   elbows:       {name:'Elbows', re:/push.?up|burpee|press|overhead|\bohp|pull.?up|chin.?up|inverted|\bhang|\bcrab|\bbear|inchworm|curl|tricep|\bdips?\b/},
-  shoulders:    {name:'Shoulders', re:/push.?up|burpee|press|overhead|\bohp|pull.?up|chin.?up|inverted|\bhang|\bcrab|\bbear|inchworm|mountain|climber|side plank|swing|(lateral|front) raise|\bdips?\b/},
-  neck:         {name:'Neck', re:/push.?up|overhead|\bohp|barbell.*squat|back squat|safety bar|swing|hollow|bicycle|bike leg|crunch|sit.?up|superman|shrug|pull.?up|chin.?up|inverted|\bhang|carry|farmer/},
-  'lower back': {name:'Lower back', re:/deadlift|\brdl|swing|good.?morning|barbell.*(squat|row)|back squat|safety bar|bent.?over|hollow|bicycle|bike leg|superman|leg raise|sit.?up|crunch|carry|farmer|inchworm/},
+  shoulders:    {name:'Shoulders', re:/push.?up|burpee|press|overhead|\bohp|pull.?up|chin.?up|inverted|\bhang|\bcrab|\bbear|spider|shoulder tap|inchworm|mountain|climber|side plank|swing|(lateral|front) raise|\bdips?\b/},
+  neck:         {name:'Neck', re:/push.?up|overhead|\bohp|barbell.*squat|back squat|safety bar|swing|hollow|bicycle|bike leg|crunch|sit.?up|superman|swimmer|boat|shrug|pull.?up|chin.?up|inverted|\bhang|carry|farmer/},
+  'lower back': {name:'Lower back', re:/deadlift|\brdl|swing|good.?morning|barbell.*(squat|row)|back squat|safety bar|bent.?over|hollow|bicycle|bike leg|superman|swimmer|boat|leg raise|sit.?up|crunch|carry|farmer|inchworm/},
   hips:         {name:'Hips', re:/lunge|split|bulgarian|step.?up|jump(?!ing jacks)|\bhops?\b|frog|bunny|knees|march|\bjog|\brun|skip|deadlift|\brdl|swing|barbell.*squat|back squat|safety bar|mountain|climber/},
   knees:        {name:'Knees', re:/squat|lunge|split|bulgarian|step.?up|wall sit|leg press|jump|jack|\bhops?\b|frog|bunny|knees|\bknee push|\bjog|\brun|skip|dance|burpee/},
   ankles:       {name:'Ankles', re:/lunge|split|bulgarian|jump|jack|\bhops?\b|frog|bunny|knees|march|\bjog|\brun|walk(?!ing lunge)|skip|dance|calf|flamingo|airplane|balance|burpee|inchworm/},
@@ -187,7 +215,7 @@ function swapOptions(k, others){
   const used = W.ex.concat(base);
   const has = re => plan.some(x => re.test(textOf(x)));
   const near = base.step && !others ? [base.step - 2, base.step].filter(n => STEPS[n]).map(n => ({...stepMove(n), sets: e.sets, note: n < base.step - 1 ? 'One step easier' : 'One step harder'})) : [];
-  return near.concat(g[lifts ? 'big' : 'kid'].filter(id => !(lifts && MOVES[id].like && !has(MOVES[id].like))).filter(id => !used.some(x => x.id === id || x.name.toLowerCase() === MOVES[id].name.toLowerCase())).map(id => {
+  return near.concat(g[lifts ? 'big' : 'kid'].filter(id => !(lifts && MOVES[id].like && !has(MOVES[id].like) && !gets(pid, 'full'))).filter(id => !used.some(x => x.id === id || x.name.toLowerCase() === MOVES[id].name.toLowerCase())).map(id => {
     return fitMove(id, base, e.sets, plan, g.steady);
   })).filter(n => n.vary || n.load || base.load || !Demos.demoFor(n) || Demos.demoFor(n) !== Demos.demoFor(base))   // the same move under another name
     .filter(n => !hurts(n).length && !(little && n.kind === 'reps') && !(n.most && n.secs > n.most));
@@ -250,7 +278,7 @@ function planScreen(){
   const doing = W.ex.filter(e => !e.skip);
   A.classList.remove('twocol'); A.classList.add('wide');
   A.innerHTML = `<button class="ghost" onclick="pick(pid)">‹ Back</button><h2 id="planhead">${escH(W.name)}</h2>
-    <div class="planintro"><p class="mute">${doing.length} exercise${doing.length === 1 ? '' : 's'}. Swap any you’re not up for today.</p>${soreButton()}</div>${planList(false)}
+    <div class="planintro">${W.light ? '' : `<p class="mute">${doing.length} exercise${doing.length === 1 ? '' : 's'}. Swap any you’re not up for today.</p>`}${lightButton()}${soreButton()}</div>${planList(false)}
     ${doing.length ? '<button class="pri startbtn" onclick="begin()">Start workout</button>' : '<p class="hint">Everything in this workout would bother a sore spot. Swap something in, or pick another day.</p>'}`;
 }
 const soreButton = () => `<button class="sec2 sore" onclick="soreSheet()">🩹 ${sore().length ? `Going easy on your ${andList(sore())}. Change` : 'Anything sore today?'}</button>`;

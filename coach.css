@@ -53,6 +53,8 @@ input.small,.edset input{font-size:1.2rem;padding:.45rem;min-height:2.9rem}
 .lift path{fill:none;stroke:var(--pu);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .lift circle{fill:var(--pu);stroke:var(--card);stroke-width:2}
 .lift th{text-align:left;font-size:.9rem;color:var(--mute)}
+/* Light weights, for a grown-up to turn on (variety.js) */
+.light{margin:.2rem 0 .3rem}div.light{background:#FFF4E5;border-left:6px solid #FF8A3D;border-radius:.5rem;padding:.5rem .8rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}div.light p{flex:1 1 18rem;margin:0}div.light .sec2{width:auto;margin:0}
 /* The daily fact (facts.js) */
 .fact{display:flex;gap:.9rem;align-items:center;width:100%;margin-top:1.2rem;text-align:left;background:var(--card);color:var(--ink);border:2px solid #E4DEF0;border-left:6px solid var(--go);font-weight:400;font-size:1.15rem;line-height:1.4}
 .fact>span:first-child{font-size:2.4rem}.fact b{display:block;color:var(--pu)}.fact small{display:block;color:var(--mute);margin-top:.25rem}
@@ -69,5 +71,5 @@ input.small,.edset input{font-size:1.2rem;padding:.45rem;min-height:2.9rem}
 .sore{margin:.2rem 0 .3rem;text-align:left}.pt small.warn{color:#9A4A00;font-weight:700}
 .areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem;margin:.8rem 0}
 .areas button{background:var(--card);border:2px solid #E4DEF0;color:var(--ink);min-height:3.4rem}.areas button.on{background:var(--pu);border-color:var(--pu);color:#fff}
-@media(min-width:900px) and (orientation:landscape){.planintro{display:flex;justify-content:space-between;align-items:center;gap:1rem}.planintro .sore{width:auto;margin:0}
+@media(min-width:900px) and (orientation:landscape){.planintro{display:flex;justify-content:space-between;align-items:center;gap:1rem}.planintro .sore,.planintro .light{width:auto;margin:0}.planintro>:first-child{flex:1}div.light{padding:.3rem .8rem;line-height:1.3;flex-wrap:nowrap}
   main:has(#planhead){padding:.6rem 1.1rem .8rem}main:has(#planhead) .plan li{min-height:3.2rem;padding-block:.35rem}}
