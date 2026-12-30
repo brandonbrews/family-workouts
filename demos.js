@@ -169,6 +169,29 @@ D.pushknee = {...D.pushup, kf:[{hip:[55.5,80.4],torso:-28.7,tilt:10,lN:{a:[151.3
 D.splitsquat = {...D.lunge, kf:[o(STAND,{lN:{t:[66,92]},lF:{t:[32,90]}}), o(STAND,{hip:[50,72],lN:{t:[66,92]},lF:{t:[32,90]}})],
   t:[2,1.2], say:['Down slowly…','Push up!'], hold:[0.3,0.3]};
 
+// Pull-up steps, seen from the front under the bar. b: which way each elbow and knee bends, so both sides bend outward.
+const HANG = o(FRONT,{hip:[50,59.6],lN:{a:[95,92]},lF:{a:[85,88]},aN:{t:[38,5],b:1},aF:{t:[62,5],b:-1}}), UP = o(HANG,{hip:[50,44]});
+D.hangfeet = {...D.hang, kf:[o(HANG,{lN:{t:[43,92],b:-1},lF:{t:[57,92],b:1}}), o(HANG,{hip:[50,60],lN:{t:[43,92],b:-1},lF:{t:[57,92],b:1}})], props:{bar:4},
+  steps:['Hold the bar, hands a bit wider than your shoulders.','Keep your feet on the floor or a bench and bend your knees until your arms are straight.','Pull your shoulders down, away from your ears, and breathe.'],
+  oops:'Use your legs as much as you need. It should never feel like a strain on your neck.'};
+D.hangshrug = {kf:[HANG, o(HANG,{hip:[50,57.6]})], t:[1,1.2], say:['Shoulders down…','Let go slowly…'], hold:[0.3,0.9], props:D.hang.props, view:'front',
+  steps:['Hang with straight arms. Use a step to get up there.','Without bending your elbows, pull your shoulders down so your body lifts an inch or two.','Hold a second, then let go slowly.'],
+  oops:'Don’t bend your elbows or swing. It’s a small move.'};
+D.pullup = {kf:[HANG, UP], t:[1.2,2.2], say:['Pull up!','Lower slowly…'], hold:[0.4,0.3], props:D.hang.props, view:'front',
+  steps:['Start from a hang, shoulders pulled down.','Pull your elbows down to your sides until your chest is near the bar.','Lower slowly until your arms are straight.'],
+  oops:'Don’t swing or crane your neck to get your chin over the bar.'};
+D.pullslow = {...D.pullup, kf:[UP, HANG], t:[5,0.8], say:['Down… 5 seconds…','Step back up'], hold:[0.4,0.3],
+  steps:['Step up from a bench so you start at the top, chest near the bar.','Take your feet off and lower for 5 slow seconds.','Step back up for the next one.'],
+  oops:'Don’t drop at the end. Stay in control until your arms are straight.'};
+D.pullfeet = {...D.pullup, kf:[o(HANG,{lN:{t:[43,80],b:-1},lF:{t:[57,80],b:1}}), o(UP,{lN:{t:[43,80],b:-1},lF:{t:[57,80],b:1}})], props:{bar:4, bench:[30,79,70]},
+  steps:['Set a bench under the bar and keep your feet on it.','Pull your elbows down to your sides, and push with your legs as much as you need.','Lower slowly until your arms are straight.'],
+  oops:'Let your arms do as much as they can. Look straight ahead.'};
+D.invrow = {kf:[{hip:[48.4,84.4],torso:-172,tilt:0,lN:{t:[88,90]},lF:{t:[88,90]},aN:{t:[22,54]},aF:{t:[22,54]},eb:-1},
+                {hip:[50.9,75],torso:-158,tilt:0,lN:{t:[88,90]},lF:{t:[88,90]},aN:{t:[22,54]},aF:{t:[22,54]},eb:-1}],
+  t:[1,2], say:['Pull…','Lower slowly…'], hold:[0.3,0.3], props:{rack:[22,54]}, view:'side',
+  steps:['Lock the bar in the rack at waist height and lie under it.','Hold the bar, body straight from your head to your heels.','Pull your chest to the bar, then lower slowly.'],
+  oops:'Don’t let your hips sag. Keep your head in line with your body.'};
+
 // Which demo fits an exercise: its "demo" field if set, else words in its id and name.
 const RULES = [[/crab/,'crab'],[/bicycle|bike.?leg/,'bicycle'],[/bike|cycling|recumbent/,'bike'],[/wall.?sit/,'wallsit'],[/squat.?jump|jump.?squat/,'squatjump'],[/split|bulgarian/,'splitsquat'],[/squat/,'squat'],
   [/push.?up/,'pushup'],[/side.?plank/,'sideplank'],[/plank/,'plank'],[/lunge/,'lunge'],[/superman/,'superman'],[/bear/,'bear'],
@@ -206,6 +229,7 @@ function drawFigure(ctx, w, h, d, p, col){
   if (!pr.nofloor) line([[2,93.5],[98,93.5]], '#CFC7E3', 1.5);
   if (pr.wall) line([[pr.wall,20],[pr.wall,93.5]], '#CFC7E3', 2);
   if (pr.bar) line([[20,pr.bar],[80,pr.bar]], '#8C83A3', 2.5);
+  if (pr.rack){ const [x,y] = pr.rack; line([[x,y-8],[x,93]], '#CFC7E3', 3); line([[x-.1,y],[x+.1,y]], '#8C83A3', 6); }
   if (pr.bench){ const [x1,y,x2] = pr.bench; line([[x1,y+4],[x2,y+4]], '#CFC7E3', 5); line([[x1+6,y+4],[x1+6,93]], '#CFC7E3', 2); line([[x2-6,y+4],[x2-6,93]], '#CFC7E3', 2); }
   if (pr.bike){ const [cx,cy] = pr.bike, c = '#CFC7E3';
     line([[14,92],[86,92]], c, 3); line([[34,75],[34,92]], c, 3); line([[34,84],[cx,cy],[76,92]], c, 3);   // base and frame
