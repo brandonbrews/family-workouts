@@ -25,6 +25,7 @@ const MOVES = {
   trap_deadlift: {name:'Trap bar deadlift', emoji:'🏋️', gear:'Trap bar', kind:'reps', reps:8, load:true, cue:'Stand in the middle, handles at your sides. Chest up, push the floor away, stand tall.'},
   kb_deadlift:  {name:'Kettlebell deadlift', emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:10, load:true, demo:'hinge', cue:'Bell between your feet. Hips back, flat back, stand up tall.'},
   kb_swing:     {name:'Kettlebell swing', like:/swing/, emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:15, own:1, load:true, demo:'none', cue:'Hinge, don’t squat. Snap your hips; your arms just guide the bell.'},
+  single_bridge: {name:'One-leg glute bridge', emoji:'🌉', gear:'', kind:'reps', reps:8, vary:1, demo:'none', cue:'One foot flat, the other knee pulled in. Lift with one leg and keep your hips level. Reps are per side.'},
   glute_bridge: {name:'Glute bridges', emoji:'🌉', gear:'', kind:'reps', reps:12, cue:'Feet flat, squeeze your bottom, lift. Hold a second at the top.'},
   // Pushing
   bench_press:  {name:'Barbell bench press', emoji:'🛏️', gear:'Barbell + bench', kind:'reps', reps:8, load:true, cue:'Shoulder blades pinned back, bar to mid-chest, feet planted.'},
@@ -48,8 +49,13 @@ const MOVES = {
   db_row:       {name:'One-arm dumbbell row', emoji:'🚣', gear:'Dumbbell + bench', kind:'reps', reps:10, load:true, cue:'Hand and knee on the bench, flat back. Pull your elbow to your hip. Reps are per side.'},
   kb_row:       {name:'One-arm kettlebell row', emoji:'🔔', gear:'Kettlebell + bench', kind:'reps', reps:10, load:true, cue:'One hand on the bench, flat back. Pull the bell to your hip. Reps are per side.'},
   bb_row:       {name:'Barbell bent-over row', like:/barbell.*row|bent.?over/, emoji:'🏋️', gear:'Barbell', kind:'reps', reps:8, load:true, cue:'Hinge to a flat back, pull the bar to your belly button.'},
-  inverted_row: {name:'Inverted row', like:/pull.?up|chin.?up|\bhang|inverted/, emoji:'🚣', gear:'Barbell in the rack', kind:'reps', reps:8, demo:'none', cue:'Bar locked in the rack at waist height. Hang under it, body straight, pull your chest up.'},
-  pull_up:      {name:'Pull-ups', like:/pull.?up|chin.?up|\bhang|inverted/, emoji:'🧗', gear:'Pull-up bar', kind:'reps', reps:5, demo:'none', cue:'Start from a full hang, pull your chest toward the bar, lower slowly.'},
+  inverted_row: {name:'Inverted row', like:/pull.?up|chin.?up|\bhang|inverted/, emoji:'🚣', gear:'Barbell in the rack', kind:'reps', reps:8, demo:'invrow', cue:'Bar locked in the rack at waist height. Hang under it, body straight, pull your chest up. Higher bar or bent knees makes it easier.'},
+  pull_up:      {name:'Pull-ups', like:/pull.?up|chin.?up|\bhang|inverted/, emoji:'🧗', gear:'Pull-up bar', kind:'reps', reps:5, demo:'pullup', cue:'Start from a full hang, pull your chest toward the bar, lower slowly. Look straight ahead, and don’t reach with your chin.'},
+  // Steps toward a pull-up (variety.js). They're only offered as part of that build-up.
+  hang_feet:    {name:'Bar hang, feet helping', emoji:'🐒', gear:'Pull-up bar', kind:'timed', secs:20, demo:'hangfeet', cue:'Hold the bar with your feet resting on the floor or a bench. Let your legs carry as much weight as you need.'},
+  hang_shrug:   {name:'Hanging shoulder pulls', emoji:'🐒', gear:'Pull-up bar', kind:'reps', reps:6, demo:'hangshrug', cue:'Hang with straight arms. Pull your shoulders down away from your ears, hold a second, let go slowly. It’s a small move.'},
+  pull_up_feet: {name:'Pull-ups, feet helping', emoji:'🧗', gear:'Pull-up bar + bench', kind:'reps', reps:5, demo:'pullfeet', cue:'Feet on a bench under the bar. Pull with your arms and push with your legs only as much as you need. Look straight ahead.'},
+  pull_up_slow: {name:'Slow pull-up lowering', emoji:'🐢', gear:'Pull-up bar + bench', kind:'reps', reps:3, demo:'pullslow', cue:'Step up from a bench so you start at the top. Lower for 5 slow seconds, then step up again. Look straight ahead.'},
   dead_hang:    {name:'Dead hang', like:/pull.?up|chin.?up|\bhang|inverted/, emoji:'🐒', gear:'Pull-up bar', kind:'timed', secs:20, cue:'Shoulders down away from your ears. Breathe.'},
   // Core
   plank:        {name:'Plank', emoji:'🧱', gear:'', kind:'timed', secs:30, cue:'Forearms down, one straight line, squeeze your bottom.'},
@@ -132,7 +138,7 @@ const sore = () => (soreAll()[pid] || []).filter(a => Object.hasOwn(AREAS, a));
 const hurts = e => { const t = textOf(e); return sore().filter(a => AREAS[a].re.test(t) && !(AREAS[a].not && AREAS[a].not.test(t))); };
 const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // An exercise without the marks this file adds, so the plan's own version can be put back.
-const bare = e => { const {was, auto, skip, keep, cut, ...x} = e; return x; };
+const bare = e => { const {was, auto, skip, keep, cut, mix, ...x} = e; return x; };
 const baseOf = e => bare(e.was || e);
 // When nothing similar is easy on a sore spot, these are offered instead: they work something else.
 const OTHERS = {big:['glute_bridge','dead_bug','plank','side_plank','goblet_squat','db_row','db_bench'], kid:['glute_bridge','kid_plank','superman','hollow','bike_legs','wall_sit','statue']};
@@ -162,23 +168,28 @@ function toggleSore(a){
 // Step past exercises that are being rested.
 function nextUp(){ while (W.ex[i] && W.ex[i].skip) { i++; s = 1; } }
 
+// A move from the list, set up to stand in for `base`: the plan's own version if it has one, otherwise fitted to this person.
+function fitMove(id, base, sets, plan, steady){
+  const own = plan.find(x => x.id === id), m = swapMove(id);
+  if (own) return {...own, gear: m.gear, vary: m.vary, warm: base.warm, rest: base.rest, sets};   // it's in their plan on another day: same reps and name as there
+  if (m.reps && !m.load) m.reps = Math.max(3, Math.round(m.reps * (R.people[pid].scale || 1)));
+  const n = {...grow(pid, {...m, sets: 1}, levelOf(pid)), warm: base.warm, rest: base.rest, sets};
+  if (m.load && base.load && base.reps && !m.own) n.reps = base.reps;
+  if (steady && m.kind === 'timed' && base.kind === 'timed') n.secs = base.secs;
+  return n;
+}
 // The exercises that could replace number k of this workout, ready to do. Leaves out ones already in it and ones that
 // load a sore spot. others: things that work something else, for when nothing similar is left.
 function swapOptions(k, others){
-  const e = W.ex[k], base = baseOf(e), g = others ? OTHERS : groupOf(base); if (!g) return [];
+  const e = W.ex[k], base = baseOf(e), g = others ? OTHERS : base.step ? {big: ['kb_row', 'db_row']} : groupOf(base); if (!g) return [];
   const plan = days(pid).flatMap(d => d.ex), lifts = plan.some(x => x.load);
   const little = !plan.some(x => x.kind === 'reps');   // the smallest kids' plans have no counted sets, so don't offer any
-  const used = W.ex.concat(base), scale = R.people[pid].scale || 1;
+  const used = W.ex.concat(base);
   const has = re => plan.some(x => re.test(textOf(x)));
-  return g[lifts ? 'big' : 'kid'].filter(id => !(lifts && MOVES[id].like && !has(MOVES[id].like))).filter(id => !used.some(x => x.id === id || x.name.toLowerCase() === MOVES[id].name.toLowerCase())).map(id => {
-    const own = plan.find(x => x.id === id), m = swapMove(id);
-    if (own) return {...own, gear: m.gear, vary: m.vary, warm: base.warm, rest: base.rest, sets: e.sets};   // it's in their plan on another day: same reps and name as there
-    if (m.reps && !m.load) m.reps = Math.max(3, Math.round(m.reps * scale));
-    const n = {...grow(pid, {...m, sets: 1}, levelOf(pid)), warm: base.warm, rest: base.rest, sets: e.sets};
-    if (m.load && base.load && base.reps && !m.own) n.reps = base.reps;
-    if (g.steady && m.kind === 'timed' && base.kind === 'timed') n.secs = base.secs;
-    return n;
-  }).filter(n => n.vary || n.load || base.load || !Demos.demoFor(n) || Demos.demoFor(n) !== Demos.demoFor(base))   // the same move under another name
+  const near = base.step && !others ? [base.step - 2, base.step].filter(n => STEPS[n]).map(n => ({...stepMove(n), sets: e.sets, note: n < base.step - 1 ? 'One step easier' : 'One step harder'})) : [];
+  return near.concat(g[lifts ? 'big' : 'kid'].filter(id => !(lifts && MOVES[id].like && !has(MOVES[id].like))).filter(id => !used.some(x => x.id === id || x.name.toLowerCase() === MOVES[id].name.toLowerCase())).map(id => {
+    return fitMove(id, base, e.sets, plan, g.steady);
+  })).filter(n => n.vary || n.load || base.load || !Demos.demoFor(n) || Demos.demoFor(n) !== Demos.demoFor(base))   // the same move under another name
     .filter(n => !hurts(n).length && !(little && n.kind === 'reps') && !(n.most && n.secs > n.most));
 }
 
@@ -230,7 +241,7 @@ function planList(started){
   return `<ol class="plan">` + W.ex.map((e, k) => {
     const past = started && k < i, now = started && k === i;
     return `<li class="${past || e.skip ? 'past' : now ? 'now' : ''}"${now ? ' aria-current="step"' : ''}><span class="pe" aria-hidden="true">${e.skip ? '💤' : past ? '✓' : escH(e.emoji || '💪')}</span>
-      <span class="pt"><b>${escH(e.name)}</b><small>${e.skip ? `Resting today, to spare your ${andList(hurts(e)) || 'sore spot'}` : `${now ? `Now: set ${s} of ${e.sets} · ` : past ? 'Done · ' : ''}${exLine(e, now)}`}</small>${e.was ? `<small>Instead of ${escH(e.was.name)}${e.auto && hurts(e.was).length ? `, to spare your ${andList(hurts(e.was))}` : ''}</small>` : ''}${!past && !e.skip && hurts(e).length ? `<small class="warn">⚠️ Works your ${andList(hurts(e))}</small>` : ''}</span>
+      <span class="pt"><b>${escH(e.name)}</b><small>${e.skip ? `Resting today, to spare your ${andList(hurts(e)) || 'sore spot'}` : `${now ? `Now: set ${s} of ${e.sets} · ` : past ? 'Done · ' : ''}${exLine(e, now)}`}</small>${e.was ? `<small>${e.mix ? 'Mixed in for' : 'Instead of'} ${escH(e.was.name)}${e.auto && hurts(e.was).length ? `, to spare your ${andList(hurts(e.was))}` : ''}</small>` : ''}${e.step && !past && !e.skip ? `<small>${stepNote(e)}</small>` : ''}${!past && !e.skip && hurts(e).length ? `<small class="warn">⚠️ Works your ${andList(hurts(e))}</small>` : ''}</span>
       ${past ? '' : `<button class="sw" onclick="swapSheet(${k})" aria-label="Swap ${escH(e.name)}">🔄 Swap</button>`}</li>`;
   }).join('') + `</ol>`;
 }
@@ -275,7 +286,7 @@ function drawSheet(){
     const row = (o, note) => `<button class="opt" onclick="doSwap(${k},'${escH(o.id)}')"><span class="pe" aria-hidden="true">${escH(o.emoji || '💪')}</span><span class="pt"><b>${escH(o.name)}</b><small>${exLine({...o, sets: left ? e.sets - s + 1 : e.sets})}</small></span><em>${note}</em></button>`;
     d.innerHTML = `<div class="shtop"><h2 id="sheethead">Swap ${escH(e.name)}</h2><button class="sec2" onclick="${SH.direct ? 'closeSheet()' : 'listSheet()'}">${SH.direct ? 'Keep it' : '‹ List'}</button></div>
       <p class="mute">${!opts.length && !own ? 'There’s no close match for this one yet.' : `${other ? `Nothing similar is easy on your ${andList(sore())}. These work something else. ` : 'These do a similar job. '}${left ? 'The sets you’ve done stay logged. ' : ''}Next time your plan goes back to normal.`}</p>
-      <div class="opts">${own ? row({...base, sets: e.sets}, hurts(base).length ? `Works your ${andList(hurts(base))}` : 'Your plan') : ''}${opts.map(o => row(o, o.gear || 'No equipment')).join('')}</div>`;
+      <div class="opts">${own ? row({...base, sets: e.sets}, hurts(base).length ? `Works your ${andList(hurts(base))}` : 'Your plan') : ''}${opts.map(o => row(o, o.note || o.gear || 'No equipment')).join('')}</div>`;
   }
   if (!d.open) d.showModal();
 }
