@@ -5,12 +5,12 @@
 // that was really done, so "last time" weights and the charts stay right.
 
 // What can be swapped in. gear: what it needs. own: keep its own rep count even in place of another weighted lift.
-// like: a more demanding move, so people who lift only see it if their own plan already has one like this.
+// like: a more demanding move, so people who lift only see it if their own plan already has one like this, or they have "full" (variety.js).
 // vary: a variation, so it's offered even though the figure looks the same. most: the longest it makes sense to do in one go (seconds). demo: 'none' where no moving figure matches.
 const MOVES = {
   // Legs
   ssb_squat:    {name:'Safety bar squat', emoji:'🏋️', gear:'Safety bar + rack', kind:'reps', reps:8, load:true, cue:'Brace, sit down between your heels, drive up. Set the rack’s safety arms first.'},
-  back_squat:   {name:'Barbell back squat', like:/barbell.*squat|back squat/, emoji:'🏋️', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Bar on your upper back, chest tall, knees out. Set the rack’s safety arms first.'},
+  back_squat:   {name:'Barbell back squat', like:/barbell.*squat|back squat/, emoji:'🏋️', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Bar on your upper back muscles, not on your neck. Chest tall, knees out. Set the rack’s safety arms first.'},
   goblet_squat: {name:'Goblet squat', emoji:'🔔', gear:'Kettlebell', kind:'reps', reps:10, load:true, cue:'Kettlebell at your chest, elbows inside the knees, chest tall.'},
   air_squat:    {name:'Air squats', emoji:'🦵', gear:'', kind:'reps', reps:10, cue:'Two seconds down, one second up. Sit back like into a chair.'},
   wall_sit:     {name:'Wall sit', emoji:'🧱', gear:'', kind:'timed', secs:30, cue:'Back flat on the wall, knees over your ankles.'},
@@ -41,7 +41,7 @@ const MOVES = {
   kid_wide:     {name:'Wide push-ups', emoji:'↔️', gear:'', vary:1, kind:'reps', reps:5, demo:'pushup', cue:'Hands a bit wider than your shoulders, body straight like a board.'},
   kid_knee:     {name:'Knee push-ups', emoji:'🦵', gear:'', vary:1, kind:'reps', reps:8, demo:'pushknee', cue:'Knees on the floor, straight from your head to your knees.'},
   kid_pushup:   {name:'Push-ups', emoji:'⬆️', gear:'', kind:'reps', reps:6, cue:'Straight body like a plank. Knees down is fine.'},
-  bb_ohp:       {name:'Barbell overhead press', like:/overhead|\bohp/, emoji:'🙌', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Ribs down, bar close to your face, press straight up.'},
+  bb_ohp:       {name:'Barbell overhead press', like:/overhead|\bohp/, emoji:'🙌', gear:'Barbell + rack', kind:'reps', reps:8, load:true, cue:'Ribs down, bar close to your face, press straight up. Look straight ahead.'},
   db_ohp:       {name:'Dumbbell overhead press', like:/overhead|\bohp/, emoji:'🙌', gear:'Dumbbells', kind:'reps', reps:10, load:true, cue:'Ribs down, press straight up, don’t arch your back.'},
   kb_ohp:       {name:'Kettlebell overhead press', like:/overhead|\bohp/, emoji:'🔔', gear:'Kettlebells', kind:'reps', reps:8, load:true, cue:'Ribs down, press straight up, biceps by your ear.'},
   pike_pushup:  {name:'Pike push-ups', like:/overhead|\bohp/, emoji:'🔺', gear:'', kind:'reps', reps:6, demo:'none', cue:'Hips high like an upside-down V. Lower the top of your head toward the floor.'},
@@ -187,7 +187,7 @@ function swapOptions(k, others){
   const used = W.ex.concat(base);
   const has = re => plan.some(x => re.test(textOf(x)));
   const near = base.step && !others ? [base.step - 2, base.step].filter(n => STEPS[n]).map(n => ({...stepMove(n), sets: e.sets, note: n < base.step - 1 ? 'One step easier' : 'One step harder'})) : [];
-  return near.concat(g[lifts ? 'big' : 'kid'].filter(id => !(lifts && MOVES[id].like && !has(MOVES[id].like))).filter(id => !used.some(x => x.id === id || x.name.toLowerCase() === MOVES[id].name.toLowerCase())).map(id => {
+  return near.concat(g[lifts ? 'big' : 'kid'].filter(id => !(lifts && MOVES[id].like && !has(MOVES[id].like) && !gets(pid, 'full'))).filter(id => !used.some(x => x.id === id || x.name.toLowerCase() === MOVES[id].name.toLowerCase())).map(id => {
     return fitMove(id, base, e.sets, plan, g.steady);
   })).filter(n => n.vary || n.load || base.load || !Demos.demoFor(n) || Demos.demoFor(n) !== Demos.demoFor(base))   // the same move under another name
     .filter(n => !hurts(n).length && !(little && n.kind === 'reps') && !(n.most && n.secs > n.most));
