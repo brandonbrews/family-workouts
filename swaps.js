@@ -282,7 +282,7 @@ function planScreen(){
     ${doing.length ? '<button class="pri startbtn" onclick="begin()">Start workout</button>' : '<p class="hint">Everything in this workout would bother a sore spot. Swap something in, or pick another day.</p>'}`;
 }
 const soreButton = () => `<button class="sec2 sore" onclick="soreSheet()">🩹 ${sore().length ? `Going easy on your ${andList(sore())}. Change` : 'Anything sore today?'}</button>`;
-function begin(){ A.classList.remove('wide'); scrollTo(0, 0); show(); }
+function begin(){ A.classList.remove('wide'); scrollTo(0, 0); if (typeof startMusic === 'function') startMusic(); show(); }
 const planButtons = () => `<div class="tools"><button class="ghost" onclick="listSheet()">📋 All exercises</button><button class="ghost" onclick="swapSheet(i,1)">🔄 Swap this</button></div>`;
 
 // ---------- The sheet that opens over a workout ----------
