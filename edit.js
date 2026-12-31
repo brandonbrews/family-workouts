@@ -1,5 +1,5 @@
 // Fixing mistakes: step back a set during a workout, and edit or delete a finished one.
-// Uses the page's globals: R, pid, W, i, s, A, $, timer, ld, sv, fmt, today, show, home, pick, flush, sendingId, ACTS.
+// Uses the page's globals: R, pid, W, i, s, A, $, stopTimer, ld, sv, fmt, today, show, home, pick, flush, sendingId, ACTS.
 //
 // Every finished workout has an id (sid) shared by its session and its rows in the log on this device.
 // A change to a workout that hasn't been sent yet is made in the outbox. A change to one that has been sent
@@ -135,7 +135,7 @@ function quit(){
 }
 
 // ---------- After a workout ----------
-function plain(){ clearInterval(timer); A.classList.remove('wide', 'twocol'); scrollTo(0, 0); }
+function plain(){ stopTimer(); A.classList.remove('wide', 'twocol'); scrollTo(0, 0); }
 const niceDate = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'});
 function past(note, state){
   plain(); ED = null;

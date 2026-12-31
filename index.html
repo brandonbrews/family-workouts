@@ -47,12 +47,12 @@ select{width:100%;font:inherit;font-size:1.05rem;padding:.6rem;border:2px solid 
 .sec{background:#E4DEF0;color:var(--pu)}
 table{width:100%;border-collapse:collapse;margin-top:.5rem}td{padding:.4rem 0;border-bottom:1px solid #E4DEF0}
 </style></head><body><main id="app"></main>
-<script src="demos.js"></script><script src="coach.js"></script><script src="edit.js"></script><script src="weights.js"></script><script src="swaps.js"></script><script src="variety.js"></script><script src="facts.js"></script>
+<script src="demos.js"></script><script src="coach.js"></script><script src="edit.js"></script><script src="weights.js"></script><script src="swaps.js"></script><script src="variety.js"></script><script src="facts.js"></script><script src="awake.js"></script>
 <script>
 const API="https://workout-log.brandonhorn.workers.dev",SYNC_URL=API+"/log";
 const $=s=>document.getElementById(s),A=$('app');
 const ld=k=>JSON.parse(localStorage.getItem('wk_'+k)||'[]'),sv=(k,v)=>localStorage.setItem('wk_'+k,JSON.stringify(v));
-let R,P,pid,W,i,s,timer;
+let R,P,pid,W,i,s,timer,timerEnd=0;
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const days=id=>{const p=R.people[id],b=p.as?R.people[p.as]:p,k=p.scale||1;
  return adapt(id,b.days.map(d=>({name:d.name,ex:d.ex.map(e=>({...e,reps:e.reps?Math.max(3,Math.round(e.reps*k)):e.reps}))})))};
@@ -67,10 +67,10 @@ function weekCount(id){const mon=monday(today()),pend=pendingCount(id,mon);
 async function refreshCounts(){if(Date.now()-lbAt<6e4)return;lbAt=Date.now();const pin=localStorage.getItem('familyPin');if(!pin)return;
  try{const r=await fetch(API+'/leaderboard',{headers:{'X-Pin':pin}});if(!r.ok)return;const t=await r.text();
   localStorage.setItem('wk_lb',t);LB=JSON.parse(t);if(onHome)home()}catch(e){}}
-function home(){clearInterval(timer);camStop();stopMusic();onHome=true;A.classList.add('wide');refreshCounts();sonosInfo();
+function home(){stopTimer();letSleep();camStop();stopMusic();onHome=true;A.classList.add('wide');refreshCounts();sonosInfo();
  A.innerHTML=`<button class="ghost" onclick="leaveApp()">‹ Back</button><h1>Family Workouts</h1><div class="top"><p class="mute">Who's working out?</p><button class="ghost" onclick="music()">🎵 Music</button></div><div class="grid">`+
  Object.entries(R.people).map(([id,p])=>`<button class="who" onclick="pick('${id}')"><span><img src="alebrijes/${id}.svg" alt="" style="width:1.6em;height:1.6em;vertical-align:middle" onerror="this.replaceWith(document.createTextNode('${p.emoji}'))"></span><b>${p.name}</b><small class="mute">${weekCount(id)} this week</small></button>`).join('')+`</div>`+factCard()}
-function pick(id,synced){pid=id;onHome=false;A.classList.remove('wide');const D=nextDays(id),n=planDone(id)%D.length;
+function pick(id,synced){letSleep();pid=id;onHome=false;A.classList.remove('wide');const D=nextDays(id),n=planDone(id)%D.length;
  A.innerHTML=`<button class="ghost" onclick="home()">‹ Back</button><h2 id="pickhead">${R.people[id].name}, pick a workout</h2><span class="lvl">${levelLine(id)}</span>`+
  D.map((d,k)=>`<button class="day ${k===n?'next':''}" onclick="start(${k})">${d.name}<br><small class="mute">${d.ex.length} exercise${d.ex.length===1?"":"s"}${d.mixed?` · ${d.mixed} mixed up this time`:''}${k===n?' · up next':''}</small></button>`).join('')+
  `<button class="day other" onclick="other()">➕ Log another workout<br><small class="mute">A run, bike ride, swim, sport or anything else</small></button>`+
@@ -80,7 +80,7 @@ function start(k){W=nextDays(pid)[k];i=0;s=1;W.rows=[];W.learned={};W.sid=newId(
 function suggest(e){const rows=ld('log').filter(x=>x.person===pid&&x.ex===e.id&&x.load>0);if(!rows.length)return null;
  const d=rows[rows.length-1].date,last=rows.filter(x=>x.date===d),top=Math.max(...last.map(x=>x.load));
  const hit=!e.hold&&last.every(x=>x.reps>=e.reps);return{load:hit?top+(e.inc||5):top,top,hit}}
-function show(){clearInterval(timer);nextUp();if(!W.ex[i]&&!W.rows.length&&!W.saved){i=0;s=1;return planScreen()}   // everything is being rested
+function show(){stopTimer();stayAwake();nextUp();if(!W.ex[i]&&!W.rows.length&&!W.saved){i=0;s=1;return planScreen()}   // everything is being rested
  drawSheet();const e=W.ex[i];
  if(!e)return done();const was=W.redo[i+':'+s];
  if(s===1&&!W.learned[i]&&needsLearn(e)){W.learned[i]=1;return learn(e)}
@@ -90,7 +90,7 @@ function show(){clearInterval(timer);nextUp();if(!W.ex[i]&&!W.rows.length&&!W.sa
  if(e.kind==='reps'){const g=e.load?suggest(e):null;
   A.innerHTML=head+(g?`<p class="hint">Last time: ${g.top} lb${g.hit?' — all reps hit. Try '+g.load+' lb.':'. Stay at '+g.load+' lb.'}</p>`:firstTime(e))+lightNote(e)+stepHint(e)+
   `<div class="row"><label>Reps<input id="r" type="number" inputmode="numeric" value="${was?was.reps:e.reps}"></label>${e.load?`<label>Weight (lb)<input id="w" type="number" inputmode="decimal" placeholder="0" value="${was?was.load||'':g?g.load:''}"></label>`:''}</div>${pace}<button class="pri" onclick="logSet()">Log set</button>`}
- else if(e.kind==='timed'){A.innerHTML=head+stepHint(e)+`<div class="time" id="t">${fmt(e.secs)}</div><button class="pri" id="go" onclick="runTimer(${e.secs},()=>logSet(${e.secs}))">Start</button><button class="ghost" onclick="logSet(0)">Skip timer, mark done</button>`+(was&&was.secs?`<button class="ghost" onclick="logSet(${was.secs})">Keep my ${fmt(was.secs)} from before</button>`:'')}
+ else if(e.kind==='timed'){A.innerHTML=head+stepHint(e)+`<div class="time" id="t">${fmt(e.secs)}</div><button class="pri" id="go" onclick="runTimer(${e.secs},at=>logSet(${e.secs},at))">Start</button><button class="ghost" onclick="logSet(0)">Skip timer, mark done</button>`+(was&&was.secs?`<button class="ghost" onclick="logSet(${was.secs})">Keep my ${fmt(was.secs)} from before</button>`:'')}
  else A.innerHTML=head+`<button class="pri" onclick="logSet()">Did it!</button>`;
  coachShow(e)}
 const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -105,15 +105,24 @@ function ding(kind){navigator.vibrate&&navigator.vibrate(kind==='win'?[150,80,30
  if(kind==='win'){tone(784,0,0.5,0.35);tone(988,0.12,0.5,0.35);tone(1319,0.24,1.1,0.4)}else tone(880,0,0.8,0.3)}catch(e){}}
 // Only one timer may ever run: a leftover one would keep firing and log sets nobody did.
 // So each timer stops the one before it, and logging a set stops whatever is still counting.
-function runTimer(n,cb){clearInterval(timer);unlock();$('go').style.display='none';let t=n;timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){clearInterval(timer);ding('win');cb()}},1000)}
-function logSet(secs){clearInterval(timer);unlock();const e=W.ex[i];const r=$('r'),w=$('w');
+// Phones pause a page while you're in another app, so counting ticks would stall. A timer goes by the clock instead:
+// it knows when it ends, and catches up the moment you're back.
+let tickNow=null;
+function stopTimer(){clearInterval(timer);tickNow=null;timerEnd=0}
+function countdown(end,cb){stopTimer();timerEnd=end;
+ const run=tickNow=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));$('t').textContent=fmt(left);if(!left){stopTimer();cb(end)}};
+ timer=setInterval(run,250);stayAwake();run()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tickNow)tickNow()});
+function runTimer(n,cb){unlock();$('go').style.display='none';countdown(Date.now()+n*1000,end=>{ding('win');cb(end)})}
+// at: when the set really ended, if its timer ran out while the app was in the background. Rest counts from then.
+function logSet(secs,at){stopTimer();unlock();const e=W.ex[i];const r=$('r'),w=$('w');
  const row={date:today(),person:pid,workout:W.name,ex:e.id,name:e.name,set:s,reps:r?+r.value:0,load:w?+w.value||0:0,secs:secs||0,goal:e.kind==='reps'?e.reps:e.kind==='timed'?e.secs:0,sid:W.sid};
  if(!W.saved){const L=ld('log');L.push(row);sv('log',L)}W.rows.push(row);W.pos.push([i,s]);
- if(s<e.sets){s++;rest(e.rest||0)}else{i++;s=1;nextUp();const nx=W.ex[i];nx?rest(e.rest||0):show()}}
-function rest(n){clearInterval(timer);if(!n)return show();let t=n;
- A.innerHTML=musicBar()+`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(t)}</div><p class="mute" style="text-align:center" id="nx">${nextLine()}</p><button class="pri" onclick="show()">Skip rest</button><div style="text-align:center">${backButton()}<button class="ghost" onclick="listSheet()">📋 All exercises</button></div>`;drawSheet();
- timer=setInterval(()=>{t--;$('t').textContent=fmt(t);if(t<=0){ding('rest');show()}},1000)}
-function done(){camStop();stopMusic();
+ if(s<e.sets){s++;rest(e.rest||0,at)}else{i++;s=1;nextUp();const nx=W.ex[i];nx?rest(e.rest||0,at):show()}}
+function rest(n,at){stopTimer();const end=(at||Date.now())+n*1000;if(end<=Date.now())return show();
+ A.innerHTML=musicBar()+`<h2 style="text-align:center;margin-top:60px">Rest</h2><div class="time" id="t">${fmt(n)}</div><p class="mute" style="text-align:center" id="nx">${nextLine()}</p><button class="pri" onclick="show()">Skip rest</button><div style="text-align:center">${backButton()}<button class="ghost" onclick="listSheet()">📋 All exercises</button></div>`;drawSheet();
+ countdown(end,()=>{ding('rest');show()})}
+function done(){letSleep();camStop();stopMusic();
  if(W.saved)saveEdit(W.sid,W.date,W.rows);   // finished again after stepping back: update the saved workout, don't add another
  else{W.saved=1;W.date=today();const S=ld('sessions'),ss={date:W.date,person:pid,workout:W.name,sets:W.rows.length,sid:W.sid};S.push(ss);sv('sessions',S);
   const q=ld('outbox');q.push({qid:newId(),session:ss,sets:W.rows});sv('outbox',q);flush()}
