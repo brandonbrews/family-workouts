@@ -283,7 +283,7 @@ function planScreen(){
 }
 const soreButton = () => `<button class="sec2 sore" onclick="soreSheet()">🩹 ${sore().length ? `Going easy on your ${andList(sore())}. Change` : 'Anything sore today?'}</button>`;
 function begin(){ A.classList.remove('wide'); scrollTo(0, 0); if (typeof startMusic === 'function') startMusic(); show(); }
-const planButtons = () => `<div class="tools"><button class="ghost" onclick="listSheet()">📋 All exercises</button><button class="ghost" onclick="swapSheet(i,1)">🔄 Swap this</button></div>`;
+const planButtons = () => `<div class="tools"><button class="ghost" onclick="listSheet()">📋 All exercises</button><button class="ghost" onclick="swapSheet(i,1)">🔄 Swap this</button>${awakeButton()}</div>`;
 
 // ---------- The sheet that opens over a workout ----------
 // It sits on top of the page, so an exercise or rest timer keeps running underneath.
